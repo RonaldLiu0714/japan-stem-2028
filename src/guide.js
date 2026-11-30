@@ -1,77 +1,238 @@
 'use strict';
-const {routes,syllabus,calendar}=JSON.parse(document.querySelector('#db').textContent);
+const {routes,syllabus,calendar,tuition=[]}=JSON.parse(document.querySelector('#db').textContent);
 const view=document.querySelector('#view'), nav=document.querySelector('nav');
-const tabs={overview:'院校總覽',details:'入試詳表',schedule:'日程與併願',eju:'EJU 考綱',saved:'我的備考',sources:'官方來源'};
+const tabs={overview:'院校總覽',details:'入試詳表',schedule:'日程與時間軸',eju:'EJU 考綱',saved:'我的備考',sources:'官方來源'};
 const fields={unit:'招生單位與分流',route:'入試途徑',year:'入學年度',field:'專業方向',eligibility:'出願資格與預審',eju:'EJU 採認與場次',english:'英語成績與送分',selection:'選拔流程與校內考',quota:'名額、統計與併願',deadline:'出願與手續期限',match:'選科核對'};
+const TAG_ORDER=['機械','電氣電子','情報','通信','半導體','材料','物理・應用物理','化學','控制・系統','航空','跨域・入學後分流','其他'];
+const TAGS=TAG_ORDER.filter(t=>routes.some(r=>(r.tags||[]).includes(t)));
+const TIERS={reach:'衝刺',main:'主攻',safe:'保底',applied:'已出願'};
+const LEVELS=['未學','待加強','已熟練'];
+const SCORE_FIELDS=[['jp','日本語 讀解＋聽解・聽讀解',400],['jpw','日本語 記述',50],['math','數學 Course 2',200],['phy','物理',100],['chem','化學',100]];
+const PART_NAMES={jp:'日語讀聽',jpw:'記述',math:'數學',phy:'物理',chem:'化學'};
 const schools=[...new Set(routes.map(r=>r.school))];
 const byId=new Map(routes.map(r=>[r.id,r]));
+const tuitionBy=new Map(tuition.map(t=>[t.school,t]));
+const isClosed=r=>r.match==='停招'||r.match==='不適用';
+const closed2028=new Map();
+routes.filter(r=>r.year===2028&&isClosed(r)).forEach(r=>closed2028.set(r.school,[...(closed2028.get(r.school)||[]),r]));
 const q=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const link=(url,title)=>/^https?:\/\//.test(url)?'<a target="_blank" rel="noopener" href="'+esc(url)+'">'+esc(title)+'</a>':esc(title);
+const link=(url,title)=>/^https?:\/\//.test(url||'')?'<a target="_blank" rel="noopener" href="'+esc(url)+'">'+esc(title)+'</a>':esc(title);
 const options=(arr,value)=>arr.map(x=>'<option '+(x===value?'selected ':'')+'value="'+esc(x)+'">'+esc(x)+'</option>').join('');
 const sel=(id,label,arr,value='')=>'<select id="'+id+'" aria-label="'+esc(label)+'"><option value="">'+esc(label)+'</option>'+options([...new Set(arr.filter(Boolean))],value)+'</select>';
-const btn=(action,id,title,on=false)=>'<button data-action="'+action+'" data-id="'+esc(id)+'" aria-pressed="'+on+'">'+esc(title)+'</button>';
+const btn=(action,id,title,on=false,cls='')=>'<button '+(cls?'class="'+cls+'" ':'')+'data-action="'+action+'" data-id="'+esc(id)+'" aria-pressed="'+on+'">'+esc(title)+'</button>';
 const tag=r=>'<span class="tag '+(r.year<2028?'old':'')+'">'+esc(r.year)+' 入學 · '+esc(r.status)+'</span>';
+const chips=r=>(r.tags||[]).map(t=>'<span class="chip">'+esc(t)+'</span>').join('');
 const source=s=>link(s.url,s.title)+' <small>'+esc([s.section,s.checked].filter(Boolean).join(' · '))+'</small>';
 const sourceList=r=>r.sources.map(source).join('<br>');
 const section=(title,text='')=>'<h2>'+title+'</h2>'+(text?'<p class="muted">'+text+'</p>':'');
-let tab='',comp=[],mobileId='',focusId='',subject=syllabus[0]?.subject||'日本語',historyOn=false;
-const storageKey='jp-stem-2028.v1', defaults={version:1,favorites:[],done:[]};
+const yen=n=>Number(n).toLocaleString('ja-JP')+' 日圓';
+const fourYear=t=>t.entrance+t.annual*4;
+let tab='',comp=[],mobileId='',focusId='',subject=syllabus[0]?.subject||'日本語',historyOn=false,selTags=new Set(),hideClosed=true;
+
+/* ---------- 個人狀態（localStorage + JSON 備份） ---------- */
+const storageKey='jp-stem-2028.v1';
+const blank=()=>({version:2,favorites:[],syl:{},tiers:{},notes:{},scores:{}});
 function validState(data){
- if(data?.version!==1||!Array.isArray(data.favorites)||!Array.isArray(data.done))throw Error();
- const known=new Set(syllabus.map(i=>i.id));
- return {version:1,favorites:[...new Set(data.favorites.filter(id=>byId.has(id)))],done:[...new Set(data.done.filter(id=>known.has(id)))]};
+ if(!data||![1,2].includes(data.version)||!Array.isArray(data.favorites))throw Error('format');
+ const known=new Set(syllabus.map(i=>i.id)),s=blank();
+ s.favorites=[...new Set(data.favorites.filter(id=>byId.has(id)))];
+ if(data.version===1){if(!Array.isArray(data.done))throw Error('format');data.done.forEach(id=>{if(known.has(id))s.syl[id]=2})}
+ else for(const [id,v] of Object.entries(data.syl||{}))if(known.has(id)&&(v===1||v===2))s.syl[id]=v;
+ for(const [id,v] of Object.entries(data.tiers||{}))if(byId.has(id)&&TIERS[v])s.tiers[id]=v;
+ for(const [id,v] of Object.entries(data.notes||{}))if(byId.has(id)&&typeof v==='string'&&v.trim())s.notes[id]=v.slice(0,2000);
+ for(const [k,max] of [...SCORE_FIELDS.map(f=>[f[0],f[2]]),['toefl',6]]){const raw=data.scores?.[k];const v=Number(raw);if(raw!==''&&raw!=null&&Number.isFinite(v)&&v>=0&&v<=max)s.scores[k]=v}
+ return s;
 }
 let state;
-try{state=validState(JSON.parse(localStorage.getItem(storageKey)))}catch{state=structuredClone(defaults)}
+try{state=validState(JSON.parse(localStorage.getItem(storageKey)))}catch{state=blank()}
 function notice(msg){q('#notice').textContent=msg;clearTimeout(notice.timer);notice.timer=setTimeout(()=>q('#notice').textContent='',3500)}
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{notice('瀏覽器未能儲存，請匯出備份。')}}
+
+/* ---------- 分數門檻對照 ---------- */
+const hasScores=()=>SCORE_FIELDS.some(([k])=>state.scores[k]!=null);
+function judge(r){
+ if(!r.thresholds||!hasScores())return null;
+ const alts=r.thresholds.map(alt=>{const rows=alt.map(c=>{const missing=c.parts.filter(p=>state.scores[p]==null);const got=c.parts.reduce((a,p)=>a+(state.scores[p]||0),0);return {...c,got,missing,gap:Math.max(0,c.min-got)}});return {rows,ok:rows.every(x=>!x.gap&&!x.missing.length),gap:rows.reduce((a,x)=>a+x.gap,0)}});
+ return alts.find(a=>a.ok)||alts.sort((a,b)=>a.gap-b.gap)[0];
+}
+function judgeBadge(r){
+ if(!r.thresholds)return '';
+ const j=judge(r);if(!j)return '<span class="badge">有分數門檻・到「我的備考」輸入分數</span>';
+ if(j.ok)return '<span class="badge ok">EJU 門檻已達標'+(r.thresholdsPartial?'（部分條件需人工核對）':'')+'</span>';
+ const gaps=j.rows.filter(x=>x.gap&&!x.missing.length);
+ if(!gaps.length)return '<span class="badge">缺 '+esc([...new Set(j.rows.flatMap(x=>x.missing.map(p=>PART_NAMES[p])))].join('、'))+' 分數</span>';
+ return '<span class="badge gap">尚差 '+gaps.map(x=>esc(x.label)+' '+x.gap+' 分').join('；')+'</span>';
+}
+function thresholdText(r){
+ if(!r.thresholds)return '要項未列明數字門檻，或尚未結構化。';
+ return r.thresholds.map(alt=>alt.map(c=>{const full=c.parts.every(p=>state.scores[p]!=null);const got=c.parts.reduce((a,p)=>a+(state.scores[p]||0),0);return esc(c.label)+' ≥ '+c.min+(full?'（你 '+got+(got>=c.min?' ✓':' ✗')+'）':'')}).join('，')).join('<br>或　');
+}
+function tuitionText(s){
+ const t=tuitionBy.get(s);if(!t)return '官方資料待確認';
+ return yen(t.annual)+'／年（'+esc(t.basis)+(t.applies?'，'+esc(t.applies):'')+'）；入學金 '+yen(t.entrance)+'；四年估算 '+yen(fourYear(t))+(t.note?'。'+esc(t.note):'')+(t.url?' '+link(t.url,'官方公告'):'');
+}
+function warn(r){
+ if(r.year===2028||!closed2028.has(r.school))return '';
+ const cs=closed2028.get(r.school);
+ return '<p class="warn">⚠ '+esc(r.school)+' 已有 2028 停招／廢止預告：'+esc(cs.map(c=>c.unit).join('、'))+'。此 '+esc(r.year)+' 紀錄可能不再適用。</p>';
+}
+
+/* ---------- 卡片、詳表、比較 ---------- */
 function act(r){return '<div class="actions">'+btn('fav',r.id,state.favorites.includes(r.id)?'已收藏':'收藏',state.favorites.includes(r.id))+btn('compare',r.id,comp.includes(r.id)?'移出比較':'加入比較',comp.includes(r.id))+'</div>'}
-function spec(r){return '<dl class="spec">'+Object.entries(fields).map(([k,title])=>'<dt>'+title+'</dt><dd>'+esc(r[k]||'官方資料待確認')+'</dd>').join('')+'</dl><b>官方依據</b><div>'+sourceList(r)+'</div>'}
-function card(r){return '<article class="card">'+tag(r)+'<h3>'+esc(r.school)+'</h3><b>'+esc(r.unit)+'</b><p>'+esc(r.route)+'</p><p class="muted">'+esc(r.field)+'</p><p class="tag">'+esc(r.match)+'</p><p class="meta">'+esc(r.year<2028?'此為參考年度；2028 採認條件須依該年度要項。':'適用範圍請見詳表。')+'</p>'+btn('detail',r.id,'閱讀詳表 →')+act(r)+'</article>'}
+function spec(r){
+ const extra=[['研究方向標籤',chips(r)],['EJU 場次（依文字推定）',esc(r.ejuSessions?.length?r.ejuSessions.join('／'):'要項文字未標明，請核對原文')],['分數門檻對照',thresholdText(r)],['留學生學費估算',tuitionText(r.school)]];
+ return warn(r)+'<dl class="spec">'+Object.entries(fields).map(([k,title])=>'<dt>'+title+'</dt><dd>'+esc(r[k]||'官方資料待確認')+'</dd>').join('')+extra.map(([t,v])=>'<dt>'+t+'</dt><dd>'+v+'</dd>').join('')+'</dl><b>官方依據</b><div>'+sourceList(r)+'</div>';
+}
+function card(r){
+ const t=tuitionBy.get(r.school);
+ return '<article class="card'+(isClosed(r)?' closed':'')+'">'+tag(r)+'<h3>'+esc(r.school)+'</h3><b>'+esc(r.unit)+'</b><p>'+esc(r.route)+'</p><p>'+chips(r)+'</p><p class="tag">'+esc(r.match)+'</p>'+judgeBadge(r)
+ +(r.ejuSessions?.length?'<p class="meta">EJU 場次（推定）：'+esc(r.ejuSessions.join('／'))+'</p>':'')
+ +(t?'<p class="meta">留學生學費 '+yen(t.annual)+'／年 · 四年約 '+yen(fourYear(t))+'</p>':'')
+ +warn(r)+'<p class="meta">'+esc(r.year<2028?'此為參考年度；2028 採認條件須依該年度要項。':'適用範圍請見詳表。')+'</p>'+btn('detail',r.id,'閱讀詳表 →')+act(r)+'</article>';
+}
 function comparison(){
- let rs=comp.map(id=>byId.get(id));
+ const rs=comp.map(id=>byId.get(id));
  if(!rs.length)return '<p class="note">從途徑卡片加入比較，最多可同時核對三條途徑。</p>';
  if(!comp.includes(mobileId))mobileId=comp[0];
- return '<h3>途徑比較</h3><select class="mobile" id="mobileCompare" aria-label="選擇比較欄">'+rs.map(r=>'<option value="'+r.id+'" '+(r.id===mobileId?'selected':'')+'>'+esc(r.school+' · '+r.unit+' · '+r.year)+'</option>').join('')+'</select><div class="compare">'+rs.map(r=>'<article class="panel '+(r.id===mobileId?'':'inactive')+'">'+tag(r)+'<h3>'+esc(r.school)+'</h3>'+btn('compare',r.id,'移出比較',true)+spec(r)+'</article>').join('')+'</div>'
+ const table='<div class="scroll"><table class="mini"><tr><th>途徑</th><th>年學費</th><th>四年估算（含入學金）</th><th>EJU 門檻</th></tr>'+rs.map(r=>{const t=tuitionBy.get(r.school);return '<tr><td>'+esc(r.school+' '+r.unit+' · '+r.year)+'</td><td>'+(t?yen(t.annual):'待確認')+'</td><td>'+(t?yen(fourYear(t)):'—')+'</td><td>'+(judgeBadge(r)||'未列門檻')+'</td></tr>'}).join('')+'</table></div>';
+ return '<h3>途徑比較</h3>'+table+'<select class="mobile" id="mobileCompare" aria-label="選擇比較欄">'+rs.map(r=>'<option value="'+r.id+'" '+(r.id===mobileId?'selected':'')+'>'+esc(r.school+' · '+r.unit+' · '+r.year)+'</option>').join('')+'</select><div class="compare">'+rs.map(r=>'<article class="panel '+(r.id===mobileId?'':'inactive')+'">'+tag(r)+'<h3>'+esc(r.school)+'</h3>'+btn('compare',r.id,'移出比較',true)+spec(r)+'</article>').join('')+'</div>';
 }
+
+/* ---------- 院校總覽 ---------- */
 function indexPage(){
  const alerts=routes.filter(r=>r.year===2028&&(r.match==='停招'||r.unit.includes('半導体システムプログラム')));
- view.innerHTML=(alerts.length?'<aside class="announcements"><strong>2028 招生變更</strong>'+alerts.map(r=>btn('detail',r.id,r.school+' · '+r.unit+' →')).join('')+'</aside>':'')+section('院校總覽','依招生單位與入學年度查閱。先核對科目，再確認資格、送分與期限。')+'<div class="filters"><input id="search" type="search" aria-label="搜尋途徑" placeholder="搜尋學校、學系或科目">'+sel('school','全部院校',schools)+sel('status','全部狀態',routes.map(r=>r.status))+sel('kind','全部途徑',routes.map(r=>r.route))+'</div><details><summary>專業與考試條件</summary><div class="filters">'+[['field','專業方向'],['eju','EJU 條件'],['english','英語條件'],['selection','校內考']].map(([id,t])=>'<input id="'+id+'" type="search" aria-label="'+t+'" placeholder="'+t+'關鍵字">').join('')+'</div></details><div id="result"></div>';
- function filter(){let rs=routes.filter(r=>(!q('#school').value||r.school===q('#school').value)&&(!q('#kind').value||r.route===q('#kind').value)&&(!q('#status').value||r.status===q('#status').value)&&JSON.stringify(r).toLowerCase().includes(q('#search').value.trim().toLowerCase())&&['field','eju','english','selection'].every(k=>String(r[k]).toLowerCase().includes(q('#'+k).value.trim().toLowerCase())));q('#result').innerHTML='<div class="bar"><p>'+rs.length+' 條途徑</p>'+btn('goto','details','查看比較（'+comp.length+'）')+'</div><div class="grid">'+rs.map(card).join('')+'</div>'}
- view.oninput=filter;filter()
+ view.innerHTML=(alerts.length?'<aside class="announcements"><strong>2028 招生變更</strong>'+alerts.map(r=>btn('detail',r.id,r.school+' · '+r.unit+' →')).join('')+'</aside>':'')
+ +section('院校總覽','依招生單位與入學年度查閱。先核對科目，再確認資格、送分與期限。')
+ +'<div class="filters"><input id="search" type="search" aria-label="搜尋途徑" placeholder="搜尋學校、學系或科目">'+sel('school','全部院校',schools)+sel('status','全部狀態',routes.map(r=>r.status))+sel('kind','全部途徑',routes.map(r=>r.route))+'</div>'
+ +'<div class="chips" role="group" aria-label="專業方向標籤，可複選"><span class="muted">專業方向（可複選）</span>'+TAGS.map(t=>btn('tag',t,t,selTags.has(t),'chipbtn')).join('')+btn('cleartags','','清除',false,'chipbtn ghost')+'</div>'
+ +'<div class="filters"><label><input type="checkbox" id="hideClosed" '+(hideClosed?'checked':'')+'> 隱藏 2028 停招／不適用</label><label><input type="checkbox" id="onlyPass"> 只看 EJU 門檻已達標</label>'+sel('session','EJU 場次（全部）',['含 11 月場','僅標明 6 月','未標明場次'])+'</div>'
+ +'<details><summary>專業與考試條件</summary><div class="filters">'+[['field','專業方向'],['eju','EJU 條件'],['english','英語條件'],['selection','校內考']].map(([id,t])=>'<input id="'+id+'" type="search" aria-label="'+t+'" placeholder="'+t+'關鍵字">').join('')+'</div></details><div id="result"></div>';
+ function filter(){
+  hideClosed=q('#hideClosed').checked;
+  const kw=q('#search').value.trim().toLowerCase(),ses=q('#session').value,pass=q('#onlyPass').checked;
+  const rs=routes.filter(r=>(!hideClosed||!isClosed(r))&&(!q('#school').value||r.school===q('#school').value)&&(!q('#kind').value||r.route===q('#kind').value)&&(!q('#status').value||r.status===q('#status').value)
+   &&(!selTags.size||(r.tags||[]).some(t=>selTags.has(t)))
+   &&(!ses||(ses==='含 11 月場'?r.ejuSessions.includes('11月'):ses==='僅標明 6 月'?r.ejuSessions.includes('6月')&&!r.ejuSessions.includes('11月'):!r.ejuSessions.length))
+   &&(!pass||judge(r)?.ok)
+   &&JSON.stringify(r).toLowerCase().includes(kw)&&['field','eju','english','selection'].every(k=>String(r[k]).toLowerCase().includes(q('#'+k).value.trim().toLowerCase())));
+  q('#result').innerHTML='<div class="bar"><p>'+rs.length+' 條途徑'+(pass&&!hasScores()?'（尚未輸入分數）':'')+'</p>'+btn('goto','details','查看比較（'+comp.length+'）')+'</div><div class="grid">'+rs.map(card).join('')+'</div>';
+ }
+ view.oninput=filter;filter();
 }
 function details(){view.innerHTML=section('各校入試詳表')+comparison()+schools.map(s=>'<details '+(byId.get(focusId)?.school===s?'open':'')+'><summary>'+esc(s)+'</summary>'+routes.filter(r=>r.school===s).map(r=>'<details id="rec-'+r.id+'" '+(r.id===focusId?'open':'')+'><summary>'+tag(r)+' '+esc(r.unit+' ／ '+r.route)+'</summary>'+act(r)+spec(r)+'</details>').join('')+'</details>').join('')}
-const allEvents=[...calendar.map(e=>({...e,historical:false})),...routes.flatMap(r=>(r.events||[]).map(e=>({...e,id:r.id,school:r.school,historical:r.year!==2028})))].sort((a,b)=>a.date.localeCompare(b.date));
+
+/* ---------- 日程、時間軸、.ics ---------- */
+const allEvents=[...calendar.map(e=>({...e,historical:false,shift:0})),...routes.flatMap(r=>(r.events||[]).map(e=>({...e,id:r.id,school:r.school,historical:r.year!==2028,shift:2028-r.year})))].sort((a,b)=>a.date.localeCompare(b.date));
 const events=[...new Map(allEvents.map(e=>[[e.date,e.type,e.school,e.note,e.historical].join('|'),e])).values()];
+const EXAM=/^(?!.*(放榜|発表|結果)).*(試験|考試|筆試|面試|口試)/;
+const day=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
+const shiftYear=(d,n)=>(+d.slice(0,4)+n)+d.slice(4);
+const kind=t=>/放榜|発表|結果|公布/.test(t)?'result':/手續/.test(t)?'proc':EXAM.test(t)?'exam':/出願|送件|檢定費|繳費|報名/.test(t)?'apply':'other';
 let scheduleSchools=new Set();
+function timeline(base){
+ const start=day('2027-01-01'),end=day('2028-04-01'),span=end-start,pct=d=>((day(d)-start)/span*100).toFixed(2);
+ const months=Array.from({length:15},(_,i)=>{const y=2027+Math.floor(i/12),m=i%12+1;return {d:y+'-'+String(m).padStart(2,'0')+'-01',label:(m===1?y+'/':'')+m+'月'}});
+ const rows=new Map([['全國考試',[]]]);
+ for(const e of base){const d=e.historical?shiftYear(e.date,e.shift):e.date;if(day(d)<start||day(d)>=end)continue;const k=e.id?e.school:'全國考試';if(!rows.has(k))rows.set(k,[]);rows.get(k).push({...e,d})}
+ const grid=months.map(m=>'<i class="m" style="left:'+pct(m.d)+'%"></i>').join('');
+ const today=new Date().toISOString().slice(0,10),todayMark=day(today)>=start&&day(today)<end?'<i class="today" style="left:'+pct(today)+'%" title="今天"></i>':'';
+ const row=(label,items)=>'<div class="tl-row"><div class="tl-label">'+esc(label)+'</div><div class="tl-track">'+grid+todayMark+items.map(e=>{const t=e.d+'　'+e.school+' ／ '+e.type+(e.historical?'（依 '+(2028-e.shift)+' 入學日程平移推估）':'')+'：'+e.note;return '<button class="dot '+kind(e.type)+(e.historical?' est':'')+'" style="left:'+pct(e.d)+'%" title="'+esc(t)+'" aria-label="'+esc(t)+'" data-action="'+(e.id?'detail':'none')+'" data-id="'+esc(e.id||'')+'"></button>'}).join('')+'</div></div>';
+ const body=[...rows].filter(([k,v])=>k==='全國考試'||v.length).sort((a,b)=>a[0]==='全國考試'?-1:b[0]==='全國考試'?1:(a[1][0]?.d||'').localeCompare(b[1][0]?.d||''));
+ return '<h3>2027–2028 時間軸</h3><p class="legend"><span class="dot apply"></span>出願・送件・繳費 <span class="dot exam"></span>考試・面試 <span class="dot result"></span>放榜・成績 <span class="dot proc"></span>入學手續 <span class="dot apply est"></span>往年日程平移推估</p><div class="tl"><div class="tl-inner"><div class="tl-row tl-months"><div class="tl-label"></div><div class="tl-track">'+months.map(m=>'<span style="left:'+pct(m.d)+'%">'+m.label+'</span>').join('')+'</div></div>'+body.map(([k,v])=>row(k,v)).join('')+'</div></div>'+(body.length<2?'<p class="muted">勾選「顯示往年入試日程」可把 2027 入學日程平移一年，預估 2028 的出願與考試時段。</p>':'');
+}
 function schedule(){
- view.innerHTML=section('日程與併願','日本時間（JST）。預設收錄 2028 途徑已核日期與可用於規劃的全國考試。')+'<label><input id="history" type="checkbox" '+(historyOn?'checked':'')+'> 顯示往年入試日程</label><div class="filters">'+sel('month','全部月份',events.map(e=>e.date.slice(0,7)))+sel('eventtype','全部事件',events.map(e=>e.type))+'</div><details><summary>選擇院校並檢查衝突</summary>'+schools.map(s=>'<label><input type="checkbox" data-school="'+esc(s)+'" '+(scheduleSchools.has(s)?'checked':'')+'> '+esc(s)+'</label>　').join('')+'</details><div id="cal"></div>';
- function refresh(){historyOn=q('#history').checked;const base=events.filter(e=>(historyOn||!e.historical)&&(!e.id||!scheduleSchools.size||scheduleSchools.has(e.school)));const shown=base.filter(e=>(!q('#month').value||e.date.startsWith(q('#month').value))&&(!q('#eventtype').value||q('#eventtype').value===e.type));
- const overlaps=new Set();for(const e of base.filter(e=>e.id&&scheduleSchools.has(e.school)&&/^(?!.*(放榜|発表|結果)).*(試験|考試|筆試|面試|口試)/.test(e.type))){for(const f of base){if(f.school!==e.school&&scheduleSchools.has(f.school)&&f.date===e.date&&/^(?!.*(放榜|発表|結果)).*(試験|考試|筆試|面試|口試)/.test(f.type))overlaps.add(e.date+'　'+[e.school,f.school].sort().join(' ／ '))}}
- q('#cal').innerHTML='<h3>考試衝突</h3><p>'+(scheduleSchools.size<2?'選擇至少兩所學校以核對已收錄的考試日。':overlaps.size?esc([...overlaps].join('；')):'已收錄考試日期未見同日重疊。未定日期仍可能衝突。')+'</p><h3>送件、繳費與入學手續</h3><p>請分別核對文件必着、英語成績送達和入學金期限。尚無日期的手續請見各途徑詳表。</p>'+shown.map(e=>'<div class="event"><b>'+esc(e.date)+'</b><div><small>'+esc(e.school+' ／ '+e.type)+(e.historical?' · 往年':'')+'</small><br>'+esc(e.note)+' '+(e.id?btn('detail',e.id,'入試詳表'):link(e.url,'官方日程'))+'</div></div>').join('')+(shown.length?'':'<p>此條件下沒有已收錄日期。</p>')}
- view.oninput=e=>{if(e.target.dataset.school){const s=e.target.dataset.school;e.target.checked?scheduleSchools.add(s):scheduleSchools.delete(s)}refresh()};refresh()
+ view.innerHTML=section('日程與時間軸','日本時間（JST）。預設收錄 2028 途徑已核日期與可用於規劃的全國考試。')+'<div class="actions"><label><input id="history" type="checkbox" '+(historyOn?'checked':'')+'> 顯示往年入試日程（時間軸中平移一年推估）</label>'+btn('ics','','匯出 .ics 行事曆')+'</div><div class="filters">'+sel('month','全部月份',events.map(e=>e.date.slice(0,7)))+sel('eventtype','全部事件',events.map(e=>e.type))+'</div><details><summary>選擇院校並檢查衝突（未選時時間軸顯示收藏院校）</summary><div class="school-pick">'+schools.map(s=>'<label><input type="checkbox" data-school="'+esc(s)+'" '+(scheduleSchools.has(s)?'checked':'')+'> '+esc(s)+'</label>').join('')+'</div></details><div id="cal"></div>';
+ function refresh(){
+  historyOn=q('#history').checked;
+  const favSchools=new Set(state.favorites.map(id=>byId.get(id).school));
+  const focus=scheduleSchools.size?scheduleSchools:favSchools;
+  const base=events.filter(e=>(historyOn||!e.historical)&&(!e.id||!scheduleSchools.size||scheduleSchools.has(e.school)));
+  const tlBase=base.filter(e=>!e.id||!focus.size||focus.has(e.school));
+  const shown=base.filter(e=>(!q('#month').value||e.date.startsWith(q('#month').value))&&(!q('#eventtype').value||q('#eventtype').value===e.type));
+  const overlaps=new Set(),tight=new Set();
+  const exams=base.filter(e=>e.id&&scheduleSchools.has(e.school)&&EXAM.test(e.type)).map(e=>({...e,d:e.historical?shiftYear(e.date,e.shift):e.date}));
+  for(const e of exams)for(const f of exams){if(f.school<=e.school)continue;const gap=Math.abs(day(e.d)-day(f.d));const pair=[e.d,f.d].sort().join('／')+'　'+e.school+' ／ '+f.school;if(gap===0)overlaps.add(pair);else if(gap===1)tight.add(pair)}
+  q('#cal').innerHTML=timeline(tlBase)+'<h3>考試衝突</h3><p>'+(scheduleSchools.size<2?'選擇至少兩所學校以核對已收錄的考試日。':(overlaps.size?'<b>同日重疊：</b>'+esc([...overlaps].join('；')):'已收錄考試日期未見同日重疊。')+(tight.size?'<br><b>相隔 1 天（跨城移動需預留交通與住宿）：</b>'+esc([...tight].join('；')):'')+(historyOn?'<br><small>含往年平移推估日期，僅供規劃參考。</small>':'')+' 未定日期仍可能衝突。')+'</p><h3>送件、繳費與入學手續</h3><p>請分別核對文件必着、英語成績送達和入學金期限。尚無日期的手續請見各途徑詳表。</p>'+shown.map(e=>'<div class="event"><b>'+esc(e.date)+'</b><div><small>'+esc(e.school+' ／ '+e.type)+(e.historical?' · 往年':'')+'</small><br>'+esc(e.note)+' '+(e.id?btn('detail',e.id,'入試詳表'):link(e.url,'官方日程'))+'</div></div>').join('')+(shown.length?'':'<p>此條件下沒有已收錄日期。</p>');
+ }
+ view.oninput=e=>{if(e.target.dataset.school){const s=e.target.dataset.school;e.target.checked?scheduleSchools.add(s):scheduleSchools.delete(s)}refresh()};refresh();
 }
+function exportIcs(){
+ const fav=new Set(state.favorites),evs=events.filter(e=>!e.historical&&(!e.id||fav.has(e.id)));
+ const t=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'),ymd=d=>d.replace(/-/g,''),next=d=>new Date((day(d)+1)*864e5).toISOString().slice(0,10).replace(/-/g,'');
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//jp-stem-2028//ZH-TW','CALSCALE:GREGORIAN','X-WR-CALNAME:日本理工升學 2028'];
+ evs.forEach((e,i)=>lines.push('BEGIN:VEVENT','UID:'+ymd(e.date)+'-'+i+'-'+(e.id||'national')+'@jp-stem-2028','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+ymd(e.date),'DTEND;VALUE=DATE:'+next(e.date),'SUMMARY:'+t(e.school+'｜'+e.type),'DESCRIPTION:'+t(e.note+(e.id?'（'+byId.get(e.id).unit+'）':'')),...(e.url?['URL:'+e.url]:[]),'END:VEVENT'));
+ lines.push('END:VCALENDAR');
+ const url=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download='日本理工升學-2028.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ notice('已匯出 '+evs.length+' 筆（全國考試＋收藏的 2028 已核日期；往年推估不匯出）');
+}
+
+/* ---------- EJU 考綱（三態） ---------- */
 function eju(){
- view.innerHTML=section('EJU 考綱','日本語 125 分鐘，讀解與聽解・聽讀解合計 0–400 分，記述另計 0–50 分。數學 80 分鐘，理科兩科合計 80 分鐘，各計 0–200 分。理科三選二，與綜合科目不能併選。試題日語或英語依校方指定，日本語科限日語。 '+link(calendar[0].url,'JASSO 實施要項'))+'<div class="actions">'+[...new Set(syllabus.map(i=>i.subject))].map(s=>btn('subject',s,s,subject===s)).join('')+'</div><div class="filters"><input type="search" id="keyword" aria-label="搜尋考綱" placeholder="輸入日文或中文細目"><label><input type="checkbox" id="changed"> 只看已核改版</label></div><div id="checklist"></div>';
- function refresh(){const all=syllabus.filter(i=>i.subject===subject),done=all.filter(i=>state.done.includes(i.id)).length,rs=all.filter(i=>(!q('#changed').checked||i.change)&&(i.ja+' '+i.zh).toLowerCase().includes(q('#keyword').value.trim().toLowerCase()));q('#checklist').innerHTML='<p>'+done+' / '+all.length+' 已完成　<progress value="'+done+'" max="'+all.length+'"></progress></p>'+rs.map(i=>'<div class="item"><input type="checkbox" aria-label="完成 '+esc(i.zh)+'" data-done="'+i.id+'" '+(state.done.includes(i.id)?'checked':'')+'><details><summary>'+esc(i.zh)+'<small lang="ja">'+esc(i.ja)+'</small></summary><p>'+esc(i.version)+' · PDF 第 '+esc(i.page)+' 頁'+'</p><p>'+esc(i.note||'')+'</p>'+(i.change?'<p class="note">'+esc(i.change)+'</p>':'')+link(i.url,'正式考綱')+'　'+(i.change&&i.revisionSource?link(i.revisionSource,'修訂依據')+'　':'')+(i.sample?link(i.sample,'官方題目'):'')+'</details></div>').join('')+(rs.length?'':'<p>沒有符合的細目。</p>')}
- view.oninput=e=>{if(e.target.dataset.done){let id=e.target.dataset.done;state.done=e.target.checked?[...new Set([...state.done,id])]:state.done.filter(x=>x!==id);persist()}refresh()};refresh()
+ const subjects=[...new Set(syllabus.map(i=>i.subject))];
+ view.innerHTML=section('EJU 考綱','日本語 125 分鐘，讀解與聽解・聽讀解合計 0–400 分，記述另計 0–50 分。數學 80 分鐘，理科兩科合計 80 分鐘，各計 0–200 分。理科三選二，與綜合科目不能併選。試題日語或英語依校方指定，日本語科限日語。 '+link(calendar[0].url,'JASSO 實施要項'))
+ +'<div class="actions">'+subjects.map(s=>{const all=syllabus.filter(i=>i.subject===s),m=all.filter(i=>state.syl[i.id]===2).length;return btn('subject',s,s+'（'+m+'/'+all.length+'）',subject===s)}).join('')+'</div>'
+ +'<div class="filters"><input type="search" id="keyword" aria-label="搜尋考綱" placeholder="輸入日文或中文細目"><select id="level" aria-label="掌握程度"><option value="">全部程度</option>'+LEVELS.map((l,i)=>'<option value="'+i+'">只看'+l+'</option>').join('')+'</select><label><input type="checkbox" id="changed"> 只看已核改版</label></div><div id="checklist"></div>';
+ function refresh(){
+  const lv=i=>state.syl[i.id]||0,all=syllabus.filter(i=>i.subject===subject),m=all.filter(i=>lv(i)===2).length,w=all.filter(i=>lv(i)===1).length,L=q('#level').value;
+  const subBtn=q('button[data-action="subject"][data-id="'+subject+'"]');if(subBtn)subBtn.textContent=subject+'（'+m+'/'+all.length+'）';
+  const rs=all.filter(i=>(!q('#changed').checked||i.change)&&(L===''||lv(i)===+L)&&(i.ja+' '+i.zh).toLowerCase().includes(q('#keyword').value.trim().toLowerCase()));
+  q('#checklist').innerHTML='<p>已熟練 '+m+'　／　待加強 '+w+'　／　未學 '+(all.length-m-w)+'　<progress value="'+m+'" max="'+all.length+'"></progress></p>'+rs.map(i=>'<div class="item"><select class="lv lv'+lv(i)+'" data-syl="'+i.id+'" aria-label="掌握程度：'+esc(i.zh)+'">'+LEVELS.map((l,n)=>'<option value="'+n+'" '+(lv(i)===n?'selected':'')+'>'+l+'</option>').join('')+'</select><details><summary>'+esc(i.zh)+'<small lang="ja">'+esc(i.ja)+'</small></summary><p>'+esc(i.version)+' · PDF 第 '+esc(i.page)+' 頁</p><p>'+esc(i.note||'')+'</p>'+(i.change?'<p class="note">'+esc(i.change)+'</p>':'')+link(i.url,'正式考綱')+'　'+(i.change&&i.revisionSource?link(i.revisionSource,'修訂依據')+'　':'')+(i.sample?link(i.sample,'官方題目'):'')+'</details></div>').join('')+(rs.length?'':'<p>沒有符合的細目。</p>');
+ }
+ view.oninput=e=>{if(e.target.dataset.syl){const id=e.target.dataset.syl,v=+e.target.value;if(v)state.syl[id]=v;else delete state.syl[id];persist()}refresh()};refresh();
 }
-function saved(){const rs=state.favorites.map(id=>byId.get(id));view.innerHTML=section('我的備考與候選','備考組合　EJU 日本語、數學 Course 2、物理、化學及 TOEFL。')+'<div class="actions">'+btn('export','','匯出收藏與進度')+'<label class="btn">匯入備份 <input type="file" id="restore" accept=".json" style="width:8em"></label></div><h3>已收藏途徑（'+rs.length+'）</h3>'+(rs.length?rs.map(r=>'<details><summary>'+esc(r.school+' ／ '+r.unit)+' '+tag(r)+'</summary>'+spec(r)+act(r)+'</details>').join(''):'<p>在院校總覽點選「收藏」，即可在此核對各校的選科、校內考與時程。</p>')+section('依研究方向探索','以下依不同院校已收錄的專業方向列出探索起點。申請前請核對各卡片的年度與選科條件。')+'<div class="grid">'+['東京科學大學','東京大學','廣島大學','東北大學','電氣通信大學','九州大學'].map(s=>(routes.find(r=>r.school===s&&r.year===2028&&r.match==='科目吻合')||routes.find(r=>r.school===s&&r.match==='科目吻合'))).filter(Boolean).map(r=>card(r)).join('')+'</div>';
- q('#restore').onchange=async e=>{try{let v=validState(JSON.parse(await e.target.files[0].text()));state.favorites=[...new Set([...state.favorites,...v.favorites])];state.done=[...new Set([...state.done,...v.done])];persist();saved();notice('已合併收藏與進度')}catch{notice('無法讀取此備份，請檢查格式。')}}}
-function sources(){view.innerHTML=section('待追蹤與官方來源','/*CHECKED_ZH*/查核。建議每季複查入試變更預告，2027 年夏季起每月複查募集要項，報名前再確認正式期限。')+'<p class="note">資格自查：國籍、在留資格、是否就讀過日本學校、海外學制及畢業年月。未滿十二年學制須核對指定課程或個別資格審查。 '+link('https://www.mext.go.jp/a_menu/koutou/shikaku/20260525-mxt_daigakuc01-0000_1.pdf','文部科学省・大学入学資格ガイド')+'</p>'+schools.map(s=>{const rs=routes.filter(r=>r.school===s);return '<details><summary>'+esc(s)+' · '+rs.length+' 條紀錄</summary><p>追蹤令和10年度募集要項、EJU 採認場次、新版 TOEFL 與文件必着日。</p>'+[...new Set(rs.flatMap(r=>r.sources.map(source)))].join('<br>')+'</details>'}).join('')}
+
+/* ---------- 我的備考：分數、志願漏斗、學費 ---------- */
+function scoreSummary(){
+ if(!hasScores())return '<p class="muted">尚未輸入分數。</p>';
+ const rs=routes.filter(r=>r.thresholds&&!isClosed(r)),pass=rs.filter(r=>judge(r)?.ok);
+ const group=list=>[...list.reduce((m,r)=>m.set(r.school,(m.get(r.school)||0)+1),new Map())].map(([s,n])=>esc(s)+'（'+n+'）').join('、')||'無';
+ return '<p class="note">有數字門檻的 '+rs.length+' 條途徑中，已達標 '+pass.length+' 條：'+group(pass)+'<br>未達標或缺分：'+group(rs.filter(r=>!judge(r)?.ok))+'</p>';
+}
+function funnel(rs){
+ const cols=[...Object.entries(TIERS),['','未分類']];
+ return '<div class="funnel">'+cols.map(([k,name])=>{const items=rs.filter(r=>(state.tiers[r.id]||'')===k);return '<div class="col"><h4>'+name+'（'+items.length+'）</h4>'+items.map(r=>'<div class="fitem"><b>'+esc(r.school)+'</b><div>'+esc(r.unit)+'</div>'+tag(r)+judgeBadge(r)+'<select data-tier="'+r.id+'" aria-label="志願層級">'+cols.map(([v,n])=>'<option value="'+v+'" '+((state.tiers[r.id]||'')===v?'selected':'')+'>'+n+'</option>').join('')+'</select><textarea data-note="'+r.id+'" rows="3" aria-label="個人筆記" placeholder="過去問進度、志望理由書、TOEFL 送分紀錄…">'+esc(state.notes[r.id]||'')+'</textarea><div class="actions">'+btn('detail',r.id,'詳表')+btn('fav',r.id,'移除收藏',true)+'</div></div>').join('')+'</div>'}).join('')+'</div>';
+}
+function tuitionTable(rs){
+ const favSchools=new Set(rs.map(r=>r.school));
+ const list=[...tuition].sort((a,b)=>fourYear(a)-fourYear(b));
+ return '<div class="scroll"><table class="mini"><tr><th>院校</th><th>年學費</th><th>依據／適用</th><th>四年估算（含入學金）</th></tr>'+list.map(t=>'<tr class="'+(favSchools.has(t.school)?'fav':'')+'"><td>'+(favSchools.has(t.school)?'★ ':'')+esc(t.school)+'</td><td>'+yen(t.annual)+'</td><td>'+esc(t.basis)+(t.applies?'<br><small>'+esc(t.applies)+'</small>':'')+(t.url?'<br>'+link(t.url,'來源'):'')+'</td><td><b>'+yen(fourYear(t))+'</b></td></tr>').join('')+'</table></div><p class="muted">估算＝入學金＋年學費×4，未含減免、獎學金與在學期間調整。★ 為已收藏院校。</p>';
+}
+function saved(){
+ const rs=state.favorites.map(id=>byId.get(id));
+ view.innerHTML=section('我的備考與志願','備考組合　EJU 日本語、數學 Course 2、物理、化學及 TOEFL。所有資料只存在此瀏覽器，可匯出備份。')
+ +'<div class="actions">'+btn('export','','匯出備考資料')+'<label class="btn">匯入備份 <input type="file" id="restore" accept=".json" hidden></label></div>'
+ +'<h3>個人分數（模考或目標）</h3><div class="scores">'+SCORE_FIELDS.map(([k,l,max])=>'<label>'+l+'<input type="number" inputmode="numeric" min="0" max="'+max+'" step="1" data-score="'+k+'" value="'+(state.scores[k]??'')+'"><small>/ '+max+'</small></label>').join('')+'<label>TOEFL iBT（2026 新制 1–6）<input type="number" inputmode="decimal" min="1" max="6" step="0.5" data-score="toefl" value="'+(state.scores.toefl??'')+'"><small>/ 6</small></label></div>'
+ +'<p class="muted">門檻只涵蓋要項列明數字的途徑；TOEFL 目前僅作紀錄（各校英語要求見詳表，新制分數勿自行換算）。</p><div id="scoreSummary">'+scoreSummary()+'</div>'
+ +'<h3>志願漏斗（'+rs.length+'）</h3>'+(rs.length?funnel(rs):'<p>在院校總覽點選「收藏」，即可在此分層為衝刺／主攻／保底並寫筆記。</p>')
+ +'<h3>四年學費估算</h3>'+tuitionTable(rs)
+ +section('依研究方向探索','以下依不同院校已收錄的專業方向列出探索起點。申請前請核對各卡片的年度與選科條件。')+'<div class="grid">'+['東京科學大學','東京大學','廣島大學','東北大學','電氣通信大學','大阪大學'].map(s=>(routes.find(r=>r.school===s&&r.year===2028&&r.match==='科目吻合')||routes.find(r=>r.school===s&&r.match==='科目吻合'))).filter(Boolean).map(card).join('')+'</div>';
+ view.oninput=e=>{const k=e.target.dataset.score;if(!k)return;const v=e.target.value,max=+e.target.max;if(v==='')delete state.scores[k];else{const n=Number(v);if(Number.isFinite(n)&&n>=0&&n<=max)state.scores[k]=n;else return}persist();q('#scoreSummary').innerHTML=scoreSummary()};
+ q('#restore').onchange=async e=>{try{const v=validState(JSON.parse(await e.target.files[0].text()));state.favorites=[...new Set([...state.favorites,...v.favorites])];for(const [id,lv] of Object.entries(v.syl))state.syl[id]=Math.max(state.syl[id]||0,lv);Object.assign(state.tiers,v.tiers);Object.assign(state.notes,v.notes);if(!hasScores())state.scores=v.scores;persist();saved();notice('已合併收藏、志願、筆記與考綱進度')}catch{notice('無法讀取此備份，請檢查格式。')}};
+}
+function sources(){view.innerHTML=section('待追蹤與官方來源','/*CHECKED_ZH*/查核。建議每季複查入試變更預告，2027 年夏季起每月複查募集要項，報名前再確認正式期限。')+'<p class="note">資格自查：國籍、在留資格、是否就讀過日本學校、海外學制及畢業年月。未滿十二年學制須核對指定課程或個別資格審查。 '+link('https://www.mext.go.jp/a_menu/koutou/shikaku/20260525-mxt_daigakuc01-0000_1.pdf','文部科学省・大学入学資格ガイド')+'</p>'+schools.map(s=>{const rs=routes.filter(r=>r.school===s),t=tuitionBy.get(s);return '<details><summary>'+esc(s)+' · '+rs.length+' 條紀錄</summary><p>追蹤令和10年度募集要項、EJU 採認場次、新版 TOEFL 與文件必着日。</p>'+[...new Set(rs.flatMap(r=>r.sources.map(source)))].join('<br>')+(t?'<p><b>學費</b>　'+tuitionText(s)+'</p>':'')+'</details>'}).join('')}
+
+/* ---------- 路由與事件 ---------- */
 function render(){tab=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'overview';nav.innerHTML=Object.entries(tabs).map(([id,name])=>btn('goto',id,name,id===tab)).join('');view.oninput=null;({overview:indexPage,details,schedule,eju,saved,sources})[tab]()}
 function go(next){if(tab===next)render();else location.hash=next}
+function syncTagButtons(){document.querySelectorAll('button[data-action="tag"]').forEach(b=>b.setAttribute('aria-pressed',selTags.has(b.dataset.id)));view.oninput?.()}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;const id=b.dataset.id;
  switch(b.dataset.action){
  case 'goto':go(id);break;
  case 'detail':focusId=id;go('details');setTimeout(()=>q('#rec-'+id)?.scrollIntoView({block:'start'}),0);break;
  case 'subject':subject=id;eju();break;
- case 'fav':state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];persist();if(tab==='saved')saved();else{document.querySelectorAll('button[data-action="fav"][data-id="'+id+'"]').forEach(el=>{el.textContent=state.favorites.includes(id)?'已收藏':'收藏';el.setAttribute('aria-pressed',state.favorites.includes(id))})}break;
+ case 'tag':selTags.has(id)?selTags.delete(id):selTags.add(id);syncTagButtons();break;
+ case 'cleartags':selTags.clear();syncTagButtons();break;
+ case 'ics':exportIcs();break;
+ case 'fav':state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];if(!state.favorites.includes(id)){delete state.tiers[id]}persist();if(tab==='saved')saved();else{document.querySelectorAll('button[data-action="fav"][data-id="'+id+'"]').forEach(el=>{el.textContent=state.favorites.includes(id)?'已收藏':'收藏';el.setAttribute('aria-pressed',state.favorites.includes(id))})}break;
  case 'compare':if(comp.includes(id))comp=comp.filter(x=>x!==id);else if(comp.length<3)comp.push(id);else{notice('最多可比較三條途徑');break}if(tab==='overview')view.oninput();else render();break;
  case 'export':{const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='升學手帖-備份.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}
  }});
-document.addEventListener('change',e=>{if(e.target.id==='mobileCompare'){mobileId=e.target.value;details()}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='mobileCompare'){mobileId=t.value;details()}
+ else if(t.dataset.tier){if(t.value)state.tiers[t.dataset.tier]=t.value;else delete state.tiers[t.dataset.tier];persist();saved()}
+ else if(t.dataset.note){const v=t.value.trim();if(v)state.notes[t.dataset.note]=v.slice(0,2000);else delete state.notes[t.dataset.note];persist();notice('筆記已儲存')}});
 window.addEventListener('hashchange',render);
 q('#counts').textContent=schools.length+' 所院校　／　'+routes.length+' 條入試紀錄　／　4 科 EJU';
 render();

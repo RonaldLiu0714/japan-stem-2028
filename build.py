@@ -1,4 +1,9 @@
-"""Build the offline guide and queryable SQLite snapshot from reviewed JSON."""
+"""Build the offline guide and queryable SQLite snapshot from reviewed JSON.
+
+Usage:
+  python3 build.py           validate, then write data/admissions.sqlite and dist/index.html
+  python3 build.py --check   validate only (used by CI)
+"""
 from datetime import date
 import hashlib
 import json
@@ -14,6 +19,25 @@ URL_RE = re.compile(r"^https?://\S+$")
 ROUTE_REQUIRED = ("school", "unit", "route", "year", "status", "match", "sources")
 SYLLABUS_REQUIRED = ("subject", "ja", "zh", "page", "url", "checked")
 CALENDAR_REQUIRED = ("date", "type", "note", "url", "school")
+TUITION_REQUIRED = ("school", "annual", "entrance", "basis")
+SCORE_PARTS = {"jp": 400, "jpw": 50, "math": 200, "phy": 100, "chem": 100}
+CLOSED = ("停招", "不適用")
+
+# Standardised research-direction tags, derived from the free-text `field`.
+# Order matters only for display; a record can carry several tags.
+TAG_RULES = (
+    ("機械", ("機械",)),
+    ("電氣電子", ("電氣", "電気", "電子")),
+    ("情報", ("情報", "計算機", "電腦", "計算科學", "媒體", "數理")),
+    ("通信", ("通信",)),
+    ("半導體", ("半導體", "半導体")),
+    ("材料", ("材料",)),
+    ("物理・應用物理", ("物理", "光學")),
+    ("化學", ("化學", "化学")),
+    ("控制・系統", ("控制", "系統", "智能", "システム", "AI")),
+    ("航空", ("航空",)),
+    ("跨域・入學後分流", ("跨域", "融合", "全域", "進學選擇", "分流", "公告範圍")),
+)
 
 
 def read(name):
@@ -22,6 +46,23 @@ def read(name):
 
 def key(*parts):
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def derive_tags(field):
+    text = field or ""
+    tags = [tag for tag, words in TAG_RULES if any(w in text for w in words)]
+    return tags or ["其他"]
+
+
+def derive_sessions(eju_text):
+    """Which EJU sittings the record text mentions (heuristic, shown as a hint only)."""
+    text = eju_text or ""
+    sessions = []
+    if re.search(r"6\s*月|/6\b|6 或|6或", text):
+        sessions.append("6月")
+    if re.search(r"11\s*月|/11\b|或\s*11|或11", text):
+        sessions.append("11月")
+    return sessions
 
 
 def check_date(value, ctx, errors):
@@ -39,7 +80,31 @@ def check_url(value, ctx, errors):
         errors.append(f"{ctx}: invalid URL {value!r}")
 
 
-def validate(routes, syllabus, calendar):
+def check_thresholds(value, ctx, errors):
+    """thresholds = [[{label, parts, min}, ...], ...]; any alternative set may pass."""
+    if value is None:
+        return
+    if not isinstance(value, list) or not value:
+        errors.append(f"{ctx}.thresholds: must be a non-empty list of alternative sets")
+        return
+    for a, alt in enumerate(value):
+        if not isinstance(alt, list) or not alt:
+            errors.append(f"{ctx}.thresholds[{a}]: must be a non-empty list of conditions")
+            continue
+        for c, cond in enumerate(alt):
+            cctx = f"{ctx}.thresholds[{a}][{c}]"
+            parts = cond.get("parts") if isinstance(cond, dict) else None
+            if not parts or any(p not in SCORE_PARTS for p in parts):
+                errors.append(f"{cctx}: parts must be a subset of {sorted(SCORE_PARTS)}")
+                continue
+            ceiling = sum(SCORE_PARTS[p] for p in parts)
+            if not isinstance(cond.get("min"), int) or not (0 < cond["min"] <= ceiling):
+                errors.append(f"{cctx}: min must be an int in 1..{ceiling}")
+            if not cond.get("label"):
+                errors.append(f"{cctx}: missing label")
+
+
+def validate(routes, syllabus, calendar, tuition):
     errors = []
     checked_dates = []
     seen_routes = set()
@@ -54,6 +119,7 @@ def validate(routes, syllabus, calendar):
         if rid in seen_routes:
             errors.append(f"{ctx}: duplicate route id {rid}")
         seen_routes.add(rid)
+        check_thresholds(r.get("thresholds"), ctx, errors)
         for j, s in enumerate(r.get("sources") or []):
             sctx = f"{ctx}.sources[{j}]"
             if not s.get("title"):
@@ -95,6 +161,27 @@ def validate(routes, syllabus, calendar):
         check_date(ev.get("date"), ctx, errors)
         check_url(ev.get("url"), ctx, errors)
 
+    schools = {r["school"] for r in routes}
+    seen_tuition = set()
+    for i, t in enumerate(tuition):
+        ctx = f"tuition[{i}] ({t.get('school', '?')})"
+        for field in TUITION_REQUIRED:
+            if t.get(field) in (None, ""):
+                errors.append(f"{ctx}: missing required field {field!r}")
+        for field in ("annual", "entrance"):
+            if not isinstance(t.get(field), int) or t[field] <= 0:
+                errors.append(f"{ctx}: {field} must be a positive int (JPY)")
+        if t.get("school") in seen_tuition:
+            errors.append(f"{ctx}: duplicate school")
+        seen_tuition.add(t.get("school"))
+        if t.get("school") not in schools:
+            errors.append(f"{ctx}: school not found in admissions.json")
+        if t.get("url"):
+            check_url(t["url"], ctx, errors)
+        if t.get("checked"):
+            check_date(t["checked"], ctx, errors)
+            checked_dates.append(t["checked"])
+
     if errors:
         raise SystemExit("Validation failed:\n  - " + "\n  - ".join(errors))
     if not checked_dates:
@@ -107,18 +194,22 @@ def main():
     routes = read("admissions.json")
     syllabus = read("eju.json")
     calendar = read("calendar.json")
+    tuition = read("tuition.json")
     for route in routes:
         route["id"] = key(route["school"], route["unit"], route["route"], route["year"])
+        route["tags"] = derive_tags(route.get("field"))
+        route["ejuSessions"] = derive_sessions(route.get("eju"))
     for item in syllabus:
         item.setdefault("id", key(item["subject"], item["ja"], item["page"]))
 
-    latest_checked = validate(routes, syllabus, calendar)
+    latest_checked = validate(routes, syllabus, calendar, tuition)
     y, m, d = latest_checked.split("-")
     checked_dot = f"{y}.{m}.{d}"
     checked_zh = f"{y} 年 {int(m)} 月 {int(d)} 日"
 
     if check_only:
-        print(f"OK: {len(routes)} routes, {len(syllabus)} syllabus items, {len(calendar)} calendar events (latest checked: {latest_checked})")
+        print(f"OK: {len(routes)} routes, {len(syllabus)} syllabus items, {len(calendar)} calendar events, "
+              f"{len(tuition)} tuition records (latest checked: {latest_checked})")
         return
 
     snapshot = DATA / "admissions.sqlite.tmp"
@@ -127,19 +218,23 @@ def main():
         db.executescript("""
             PRAGMA foreign_keys=ON;
             CREATE TABLE routes(id TEXT PRIMARY KEY, school TEXT, unit TEXT, route TEXT, year INTEGER,
-              status TEXT, field TEXT, eligibility TEXT, eju TEXT, english TEXT, selection TEXT,
-              quota TEXT, deadline TEXT, match TEXT);
+              status TEXT, field TEXT, tags TEXT, eligibility TEXT, eju TEXT, ejuSessions TEXT, thresholds TEXT,
+              english TEXT, selection TEXT, quota TEXT, deadline TEXT, match TEXT);
             CREATE TABLE sources(route_id TEXT REFERENCES routes, title TEXT, url TEXT, section TEXT, checked TEXT);
             CREATE TABLE events(route_id TEXT REFERENCES routes, date TEXT, type TEXT, note TEXT);
             CREATE TABLE syllabus(id TEXT PRIMARY KEY, subject TEXT, ja TEXT, zh TEXT, page TEXT, version TEXT,
               change TEXT, url TEXT, sample TEXT, note TEXT, revisionSource TEXT, checked TEXT);
             CREATE TABLE shared_calendar(date TEXT, type TEXT, note TEXT, url TEXT, school TEXT);
+            CREATE TABLE tuition(school TEXT PRIMARY KEY, annual INTEGER, entrance INTEGER, basis TEXT,
+              applies TEXT, note TEXT, url TEXT, checked TEXT);
         """)
+
         def insert(table, row):
             columns = [col[1] for col in db.execute(f"PRAGMA table_info({table})")]
             values = [row.get(c) for c in columns]
             db.execute(f"INSERT INTO {table} VALUES ({','.join('?' for c in columns)})",
                        [json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v for v in values])
+
         for r in routes:
             insert("routes", r)
             for s in r["sources"]:
@@ -150,11 +245,14 @@ def main():
             insert("syllabus", item)
         for event in calendar:
             insert("shared_calendar", event)
+        for t in tuition:
+            insert("tuition", t)
         assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
     db.close()
     snapshot.replace(DATA / "admissions.sqlite")
 
-    payload = json.dumps(dict(routes=routes, syllabus=syllabus, calendar=calendar), ensure_ascii=False).replace("<", "\\u003c")
+    payload = json.dumps(dict(routes=routes, syllabus=syllabus, calendar=calendar, tuition=tuition),
+                         ensure_ascii=False).replace("<", "\\u003c")
     src = ROOT / "src"
     script = (src / "guide.js").read_text(encoding="utf-8").replace("/*CHECKED_ZH*/", checked_zh)
     html = (
@@ -166,9 +264,9 @@ def main():
     )
     (ROOT / "dist").mkdir(exist_ok=True)
     (ROOT / "dist/index.html").write_text(html, encoding="utf-8")
-    print(f"{len(routes)} routes, {len(syllabus)} syllabus items, {len(html.encode())} HTML bytes (latest checked: {latest_checked})")
+    print(f"{len(routes)} routes, {len(syllabus)} syllabus items, {len(tuition)} tuition records, "
+          f"{len(html.encode())} HTML bytes (latest checked: {latest_checked})")
 
 
 if __name__ == "__main__":
     main()
-
