@@ -1,7 +1,7 @@
 'use strict';
-const {routes,syllabus,calendar,tuition=[]}=JSON.parse(document.querySelector('#db').textContent);
+const {routes,syllabus,calendar,tuition=[],areas=[],langSchools=[]}=JSON.parse(document.querySelector('#db').textContent);
 const view=document.querySelector('#view'), nav=document.querySelector('nav');
-const tabs={overview:'院校總覽',details:'入試詳表',schedule:'日程與時間軸',eju:'EJU 考綱',saved:'我的備考',sources:'官方來源'};
+const tabs={overview:'院校總覽',details:'入試詳表',schedule:'日程與時間軸',eju:'EJU 考綱',schools:'語言學校',saved:'我的備考',sources:'官方來源'};
 const fields={unit:'招生單位與分流',route:'入試途徑',year:'入學年度',field:'專業方向',eligibility:'出願資格與預審',eju:'EJU 採認與場次',english:'英語成績與送分',selection:'選拔流程與校內考',quota:'名額、統計與併願',deadline:'出願與手續期限',match:'選科核對'};
 const TAG_ORDER=['機械','電氣電子','情報','通信','半導體','材料','物理・應用物理','化學','控制・系統','航空','跨域・入學後分流','其他'];
 const TAGS=TAG_ORDER.filter(t=>routes.some(r=>(r.tags||[]).includes(t)));
@@ -9,9 +9,20 @@ const TIERS={reach:'衝刺',main:'主攻',safe:'保底',applied:'已出願'};
 const LEVELS=['未學','待加強','已熟練'];
 const SCORE_FIELDS=[['jp','日本語 讀解＋聽解・聽讀解',400],['jpw','日本語 記述',50],['math','數學 Course 2',200],['phy','物理',100],['chem','化學',100]];
 const PART_NAMES={jp:'日語讀聽',jpw:'記述',math:'數學',phy:'物理',chem:'化學'};
+const WEIGHT_META=[['juku','離私塾距離'],['env','治安與安靜'],['intl','國際化程度'],['cost9m','9 個月性價比'],['flex','管理彈性'],['eju','EJU／面試輔導']];
+const DEFAULT_WEIGHTS={juku:25,env:20,intl:20,cost9m:15,flex:10,eju:10};
+const WEIGHT_PRESETS=[
+ ['平衡推薦',{juku:25,env:20,intl:20,cost9m:15,flex:10,eju:10}],
+ ['私塾刷題衝刺',{juku:35,env:10,intl:5,cost9m:15,flex:25,eju:10}],
+ ['高國際化安靜派',{juku:10,env:30,intl:35,cost9m:10,flex:5,eju:10}],
+ ['預算性價比',{juku:20,env:15,intl:10,cost9m:35,flex:10,eju:10}]
+];
+const NAT_PARTS=[['cn','中'],['twHk','台港'],['kr','韓'],['sea','東南亞'],['west','歐美']];
 const schools=[...new Set(routes.map(r=>r.school))];
 const byId=new Map(routes.map(r=>[r.id,r]));
 const tuitionBy=new Map(tuition.map(t=>[t.school,t]));
+const schoolById=new Map(langSchools.map(s=>[s.id,s]));
+const areaByName=new Map(areas.map(a=>[a.name,a]));
 const isClosed=r=>r.match==='停招'||r.match==='不適用';
 const closed2028=new Map();
 routes.filter(r=>r.year===2028&&isClosed(r)).forEach(r=>closed2028.set(r.school,[...(closed2028.get(r.school)||[]),r]));
@@ -28,11 +39,12 @@ const sourceList=r=>r.sources.map(source).join('<br>');
 const section=(title,text='')=>'<h2>'+title+'</h2>'+(text?'<p class="muted">'+text+'</p>':'');
 const yen=n=>Number(n).toLocaleString('ja-JP')+' 日圓';
 const fourYear=t=>t.entrance+t.annual*4;
-let tab='',comp=[],mobileId='',focusId='',subject=syllabus[0]?.subject||'日本語',historyOn=false,selTags=new Set(),hideClosed=true;
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+let tab='',comp=[],mobileId='',focusId='',subject=syllabus[0]?.subject||'日本語',historyOn=false,selTags=new Set(),hideClosed=true,schoolComp=[],selectedArea='';
 
 /* ---------- 個人狀態（localStorage + JSON 備份） ---------- */
 const storageKey='jp-stem-2028.v1';
-const blank=()=>({version:2,favorites:[],syl:{},tiers:{},notes:{},scores:{}});
+const blank=()=>({version:2,favorites:[],syl:{},tiers:{},notes:{},scores:{},schoolFavs:[],schoolNotes:{},schoolWeights:{...DEFAULT_WEIGHTS},budgetPick:{school:'',uni:''}});
 function validState(data){
  if(!data||![1,2].includes(data.version)||!Array.isArray(data.favorites))throw Error('format');
  const known=new Set(syllabus.map(i=>i.id)),s=blank();
@@ -42,6 +54,13 @@ function validState(data){
  for(const [id,v] of Object.entries(data.tiers||{}))if(byId.has(id)&&TIERS[v])s.tiers[id]=v;
  for(const [id,v] of Object.entries(data.notes||{}))if(byId.has(id)&&typeof v==='string'&&v.trim())s.notes[id]=v.slice(0,2000);
  for(const [k,max] of [...SCORE_FIELDS.map(f=>[f[0],f[2]]),['toefl',6]]){const raw=data.scores?.[k];const v=Number(raw);if(raw!==''&&raw!=null&&Number.isFinite(v)&&v>=0&&v<=max)s.scores[k]=v}
+ if(Array.isArray(data.schoolFavs))s.schoolFavs=[...new Set(data.schoolFavs.filter(id=>schoolById.has(id)))];
+ for(const [id,v] of Object.entries(data.schoolNotes||{}))if(schoolById.has(id)&&typeof v==='string'&&v.trim())s.schoolNotes[id]=v.slice(0,2000);
+ for(const [k] of WEIGHT_META){const v=Number(data.schoolWeights?.[k]);if(Number.isFinite(v)&&v>=0&&v<=50)s.schoolWeights[k]=Math.round(v)}
+ if(data.budgetPick){
+  if(schoolById.has(data.budgetPick.school))s.budgetPick.school=data.budgetPick.school;
+  if(tuitionBy.has(data.budgetPick.uni))s.budgetPick.uni=data.budgetPick.uni;
+ }
  return s;
 }
 let state;
@@ -183,6 +202,86 @@ function eju(){
  view.oninput=e=>{if(e.target.dataset.syl){const id=e.target.dataset.syl,v=+e.target.value;if(v)state.syl[id]=v;else delete state.syl[id];persist()}refresh()};refresh();
 }
 
+/* ---------- 東京語言學校（方案 2：權重評分 + 生活圈決策台） ---------- */
+function weightedScore(s){
+ const w=state.schoolWeights,keys=WEIGHT_META.map(x=>x[0]),sum=keys.reduce((a,k)=>a+(w[k]||0),0);
+ if(!sum)return Math.round(keys.reduce((a,k)=>a+s.ratings[k],0)/(keys.length*5)*100);
+ return Math.round(keys.reduce((a,k)=>a+(s.ratings[k]/5)*(w[k]||0),0)/sum*100);
+}
+function natBar(n){
+ return '<div class="natbar" title="'+esc(n.summary)+'">'+NAT_PARTS.map(([k,l])=>'<i class="n-'+k+'" style="width:'+n[k]+'%" title="'+l+' '+n[k]+'%"></i>').join('')+'</div><div class="nat-legend">'+NAT_PARTS.map(([k,l])=>'<span><i class="n-'+k+'"></i>'+l+' '+n[k]+'%</span>').join('')+'</div>';
+}
+function schoolCompareHtml(){
+ const rs=schoolComp.map(id=>schoolById.get(id)).filter(Boolean);
+ if(!rs.length)return '';
+ const rows=[
+  ['加權總分',s=>'<b class="score-pill">'+weightedScore(s)+' 分</b>'],
+  ['生活圈／車站',s=>esc(s.area)+' · '+esc(s.station)],
+  ['離私塾距離',s=>esc(s.location.juku)],
+  ['治安與噪音',s=>esc(s.location.safety)+' / '+esc(s.location.noise)],
+  ['國籍比例',s=>natBar(s.nationality)+'<small>'+esc(s.nationality.summary)+'</small>'],
+  ['首年學費',s=>yen(s.tuition.firstYear)],
+  ['9 個月實付估算',s=>'<b>'+yen(s.tuition.nineMonthEst)+'</b>'],
+  ['半年繳／退費',s=>(s.tuition.semiAnnual?'<span class="badge ok">支援半年繳／分期</span> ':'<span class="badge">多為年繳／課程繳</span> ')+esc(s.tuition.refundRule)],
+  ['獎學金',s=>esc(s.scholarships)],
+  ['管理風格',s=>'<b>'+esc(s.management.level)+'</b> · '+esc(s.management.note)],
+  ['EJU／面試輔導',s=>esc(s.ejuSupport.note)],
+  ['優點',s=>esc(s.reputation.pros)],
+  ['缺點／注意',s=>esc(s.reputation.cons)]
+ ];
+ return '<h3>語言學校並排比較（'+rs.length+'/3）</h3><div class="scroll"><table class="mini"><tr><th>項目</th>'+rs.map(s=>'<th>'+esc(s.name)+'<br>'+btn('scompare',s.id,'移出比較',true)+'</th>').join('')+'</tr>'+rows.map(([k,fn])=>'<tr><td><b>'+k+'</b></td>'+rs.map(s=>'<td>'+fn(s)+'</td>').join('')+'</tr>').join('')+'</table></div>';
+}
+function schoolCard(s){
+ const fav=state.schoolFavs.includes(s.id),cmp=schoolComp.includes(s.id),sc=weightedScore(s);
+ return '<article class="card"><div class="bar"><span class="score-pill">加權 '+sc+' 分</span><div><span class="tag">'+esc(s.area)+'</span><span class="tag old">管理：'+esc(s.management.level)+'</span></div></div>'
+ +'<h3>'+esc(s.name)+'</h3><p class="meta">'+esc(s.jaName)+' · '+esc(s.certified)+'</p><p><b>交通：</b>'+esc(s.station)+'</p>'
+ +natBar(s.nationality)+'<p class="muted">'+esc(s.nationality.summary)+'</p>'
+ +'<p><b>9 個月實付估算：</b>'+yen(s.tuition.nineMonthEst)+' <small>（首年 '+yen(s.tuition.firstYear)+'；入學金 '+yen(s.tuition.entrance)+'）</small></p>'
+ +'<p>'+(s.tuition.semiAnnual?'<span class="badge ok">半年繳／9 個月友善</span> ':'<span class="badge">需確認分期與退費</span> ')
+ +(s.ejuSupport.hasEju?'<span class="badge ok">有 EJU 對策</span> ':'<span class="badge">非 EJU 應試導向</span> ')
+ +(s.ejuSupport.hasScience?'<span class="badge ok">含理科講座</span> ':'')
+ +(s.ejuSupport.hasInterview?'<span class="badge">面試／理由書指導</span>':'')+'</p>'
+ +'<p>'+esc(s.reputation.summary)+'</p>'
+ +'<div class="actions">'+btn('sfav',s.id,fav?'已收藏':'收藏',fav)+btn('scompare',s.id,cmp?'移出比較':'加入比較',cmp)+'</div>'
+ +'<details><summary>完整評測、地點、退費與個人筆記</summary>'
+ +'<dl class="spec">'
+ +'<dt>私塾距離與通勤</dt><dd>'+esc(s.location.juku)+' '+esc(s.location.commute)+'</dd>'
+ +'<dt>住房、治安與噪音</dt><dd>'+esc(s.location.housing)+' 治安：'+esc(s.location.safety)+' 噪音：'+esc(s.location.noise)+'</dd>'
+ +'<dt>學費、半年繳與升學退費</dt><dd>'+esc(s.tuition.note)+' '+esc(s.tuition.refundRule)+'</dd>'
+ +'<dt>獎學金</dt><dd>'+esc(s.scholarships)+'</dd>'
+ +'<dt>授課品質與管理</dt><dd>'+esc(s.teaching)+'（管理：'+esc(s.management.level)+' — '+esc(s.management.note)+'）</dd>'
+ +'<dt>EJU 與面試輔導</dt><dd>'+esc(s.ejuSupport.note)+'</dd>'
+ +'<dt>優點 ／ 注意點</dt><dd>＋ '+esc(s.reputation.pros)+'<br>－ '+esc(s.reputation.cons)+'</dd>'
+ +'</dl><p>'+s.sources.map(x=>link(x.url,x.title)+' <small>'+esc(x.checked)+'</small>').join('　')+'</p>'
+ +'<label class="muted">個人筆記<textarea data-schoolnote="'+s.id+'" rows="2" placeholder="記錄代辦確認結果、獎學金條件、報名截止日…">'+esc(state.schoolNotes[s.id]||'')+'</textarea></label>'
+ +'</details></article>';
+}
+function schoolsPage(){
+ view.innerHTML='<aside class="announcements"><strong>2027.7 入學批次提醒</strong><span>校內書類截止多落在 2026/12–2027/02（額滿即止）；考上 2028/04 大學實際僅讀 9 個月，優先核對半年繳與升學退費規定。</span></aside>'
+ +section('東京語言學校研究','依地理位置、私塾密度、國際化、9 個月實付成本、管理彈性與 EJU 輔導做加權評比，全部為東京入管優良校。')
+ +'<div class="weights"><h3>自訂權重評分器</h3><div class="actions"><span class="muted">一鍵情境：</span>'+WEIGHT_PRESETS.map(([name])=>btn('preset',name,name,false,'chipbtn')).join('')+'</div>'
+ +'<div class="wgrid">'+WEIGHT_META.map(([k,label])=>'<label><span>'+label+'：<b data-wval="'+k+'">'+(state.schoolWeights[k]??0)+'</b></span><input type="range" min="0" max="50" step="5" data-weight="'+k+'" value="'+(state.schoolWeights[k]??0)+'"></label>').join('')+'</div></div>'
+ +'<details open><summary>東京 7 大生活圈速查（點擊卡片篩選該區域）</summary><div class="areas">'+areas.map(a=>'<button type="button" class="area-card" data-action="pickarea" data-id="'+esc(a.name)+'" aria-pressed="'+(selectedArea===a.name)+'"><b>'+esc(a.name)+'</b><small>私塾 '+stars(a.jukuDensity)+' · 治安 '+stars(a.safety)+' · 安靜 '+stars(a.noise)+'</small><span>月租：'+esc(a.rent)+'</span><span>通勤：'+esc(a.commute)+'</span><span class="muted">'+esc(a.summary)+'</span></button>').join('')+'</div></details>'
+ +'<div class="filters"><input id="sSearch" type="search" aria-label="搜尋語言學校" placeholder="搜尋校名、車站、私塾或特色">'+sel('sArea','全部生活圈',areas.map(a=>a.name),selectedArea)+sel('sMgmt','全部管理風格',['寬鬆','適中','偏嚴','嚴格'])+'</div>'
+ +'<div class="filters"><label><input type="checkbox" id="sSemi"> 半年繳／9 個月友善</label><label><input type="checkbox" id="sIntl"> 高國際化（陸生 ≤ 50%）</label><label><input type="checkbox" id="sSci"> 含理科 EJU 講座</label><label><input type="checkbox" id="sFav"> 只看已收藏</label></div>'
+ +'<div id="schoolCompare"></div><div id="schoolList"></div>';
+ function refresh(){
+  selectedArea=q('#sArea').value;
+  document.querySelectorAll('button[data-action="pickarea"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===selectedArea));
+  const kw=q('#sSearch').value.trim().toLowerCase(),mg=q('#sMgmt').value,semi=q('#sSemi').checked,intl=q('#sIntl').checked,sci=q('#sSci').checked,fav=q('#sFav').checked;
+  const list=langSchools.filter(s=>(!selectedArea||s.area===selectedArea)&&(!mg||s.management.level===mg)&&(!semi||s.tuition.semiAnnual)&&(!intl||s.nationality.cn<=50)&&(!sci||s.ejuSupport.hasScience)&&(!fav||state.schoolFavs.includes(s.id))&&(!kw||JSON.stringify(s).toLowerCase().includes(kw)))
+   .sort((a,b)=>weightedScore(b)-weightedScore(a));
+  q('#schoolCompare').innerHTML=schoolCompareHtml();
+  q('#schoolList').innerHTML='<div class="bar"><p>顯示 '+list.length+'／'+langSchools.length+' 所（依目前權重由高至低排序）</p></div><div class="grid">'+list.map(schoolCard).join('')+'</div>'+(list.length?'':'<p>沒有符合條件的語言學校。</p>');
+ }
+ view.oninput=e=>{
+  const w=e.target.dataset.weight;
+  if(w){state.schoolWeights[w]=+e.target.value;const lbl=q('[data-wval="'+w+'"]');if(lbl)lbl.textContent=e.target.value;persist()}
+  refresh();
+ };
+ refresh();
+}
+
 /* ---------- 我的備考：分數、志願漏斗、學費 ---------- */
 function scoreSummary(){
  if(!hasScores())return '<p class="muted">尚未輸入分數。</p>';
@@ -199,22 +298,33 @@ function tuitionTable(rs){
  const list=[...tuition].sort((a,b)=>fourYear(a)-fourYear(b));
  return '<div class="scroll"><table class="mini"><tr><th>院校</th><th>年學費</th><th>依據／適用</th><th>四年估算（含入學金）</th></tr>'+list.map(t=>'<tr class="'+(favSchools.has(t.school)?'fav':'')+'"><td>'+(favSchools.has(t.school)?'★ ':'')+esc(t.school)+'</td><td>'+yen(t.annual)+'</td><td>'+esc(t.basis)+(t.applies?'<br><small>'+esc(t.applies)+'</small>':'')+(t.url?'<br>'+link(t.url,'來源'):'')+'</td><td><b>'+yen(fourYear(t))+'</b></td></tr>').join('')+'</table></div><p class="muted">估算＝入學金＋年學費×4，未含減免、獎學金與在學期間調整。★ 為已收藏院校。</p>';
 }
+function budgetHtml(){
+ const favUni=state.favorites.map(id=>byId.get(id)?.school).find(s=>tuitionBy.has(s));
+ const defSchool=schoolById.has(state.budgetPick.school)?state.budgetPick.school:(state.schoolFavs[0]||langSchools[0]?.id||'');
+ const defUni=tuitionBy.has(state.budgetPick.uni)?state.budgetPick.uni:(favUni||tuition[0]?.school||'');
+ const ls=schoolById.get(defSchool), ut=tuitionBy.get(defUni);
+ if(!ls||!ut)return '';
+ const total=ls.tuition.nineMonthEst+fourYear(ut);
+ return '<div class="budget-box"><div class="filters"><label>東京語言學校（9 個月）<select id="budgetSchool">'+langSchools.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===defSchool?'selected':'')+'>'+esc(s.name)+'（9 個月約 '+yen(s.tuition.nineMonthEst)+'）</option>').join('')+'</select></label><label>目標國公立大學（4 年）<select id="budgetUni">'+tuition.map(t=>'<option value="'+esc(t.school)+'" '+(t.school===defUni?'selected':'')+'>'+esc(t.school)+'（年 '+yen(t.annual)+'）</option>').join('')+'</select></label></div><div id="budgetResult"><p>語校 9 個月實付估算 <b>'+yen(ls.tuition.nineMonthEst)+'</b> ＋ 大學入學金 <b>'+yen(ut.entrance)+'</b> ＋ 大學 4 年學費 <b>'+yen(ut.annual*4)+'</b> ＝ <b class="score-pill">總計 '+yen(total)+'</b></p><p class="muted">僅計校方學雜與入學金，未含東京生活費、私塾學費與獎學金減免。</p></div></div>';
+}
 function saved(){
- const rs=state.favorites.map(id=>byId.get(id));
+ const rs=state.favorites.map(id=>byId.get(id)), sFavs=state.schoolFavs.map(id=>schoolById.get(id)).filter(Boolean);
  view.innerHTML=section('我的備考與志願','備考組合　EJU 日本語、數學 Course 2、物理、化學及 TOEFL。所有資料只存在此瀏覽器，可匯出備份。')
  +'<div class="actions">'+btn('export','','匯出備考資料')+'<label class="btn">匯入備份 <input type="file" id="restore" accept=".json" hidden></label></div>'
  +'<h3>個人分數（模考或目標）</h3><div class="scores">'+SCORE_FIELDS.map(([k,l,max])=>'<label>'+l+'<input type="number" inputmode="numeric" min="0" max="'+max+'" step="1" data-score="'+k+'" value="'+(state.scores[k]??'')+'"><small>/ '+max+'</small></label>').join('')+'<label>TOEFL iBT（2026 新制 1–6）<input type="number" inputmode="decimal" min="1" max="6" step="0.5" data-score="toefl" value="'+(state.scores.toefl??'')+'"><small>/ 6</small></label></div>'
  +'<p class="muted">門檻只涵蓋要項列明數字的途徑；TOEFL 目前僅作紀錄（各校英語要求見詳表，新制分數勿自行換算）。</p><div id="scoreSummary">'+scoreSummary()+'</div>'
  +'<h3>志願漏斗（'+rs.length+'）</h3>'+(rs.length?funnel(rs):'<p>在院校總覽點選「收藏」，即可在此分層為衝刺／主攻／保底並寫筆記。</p>')
+ +'<h3>已收藏東京語言學校（'+sFavs.length+'）</h3>'+(sFavs.length?'<div class="grid">'+sFavs.map(s=>'<article class="card"><div class="bar"><span class="score-pill">加權 '+weightedScore(s)+' 分</span><span class="tag">'+esc(s.area)+'</span></div><h3>'+esc(s.name)+'</h3><p>9 個月實付估算：<b>'+yen(s.tuition.nineMonthEst)+'</b></p><textarea data-schoolnote="'+s.id+'" rows="2" placeholder="語校備註…">'+esc(state.schoolNotes[s.id]||'')+'</textarea><div class="actions">'+btn('goto','schools','前往語校專欄')+btn('sfav',s.id,'移除收藏',true)+'</div></article>').join('')+'</div>':'<p>在「語言學校」分頁點選「收藏」，即可在此對照預算與個人備註。</p>')
+ +'<h3>留學總預算試算（語校 9 個月 ＋ 大學 4 年）</h3>'+budgetHtml()
  +'<h3>四年學費估算</h3>'+tuitionTable(rs)
  +section('依研究方向探索','以下依不同院校已收錄的專業方向列出探索起點。申請前請核對各卡片的年度與選科條件。')+'<div class="grid">'+['東京科學大學','東京大學','廣島大學','東北大學','電氣通信大學','大阪大學'].map(s=>(routes.find(r=>r.school===s&&r.year===2028&&r.match==='科目吻合')||routes.find(r=>r.school===s&&r.match==='科目吻合'))).filter(Boolean).map(card).join('')+'</div>';
  view.oninput=e=>{const k=e.target.dataset.score;if(!k)return;const v=e.target.value,max=+e.target.max;if(v==='')delete state.scores[k];else{const n=Number(v);if(Number.isFinite(n)&&n>=0&&n<=max)state.scores[k]=n;else return}persist();q('#scoreSummary').innerHTML=scoreSummary()};
- q('#restore').onchange=async e=>{try{const v=validState(JSON.parse(await e.target.files[0].text()));state.favorites=[...new Set([...state.favorites,...v.favorites])];for(const [id,lv] of Object.entries(v.syl))state.syl[id]=Math.max(state.syl[id]||0,lv);Object.assign(state.tiers,v.tiers);Object.assign(state.notes,v.notes);if(!hasScores())state.scores=v.scores;persist();saved();notice('已合併收藏、志願、筆記與考綱進度')}catch{notice('無法讀取此備份，請檢查格式。')}};
+ q('#restore').onchange=async e=>{try{const v=validState(JSON.parse(await e.target.files[0].text()));state.favorites=[...new Set([...state.favorites,...v.favorites])];state.schoolFavs=[...new Set([...state.schoolFavs,...v.schoolFavs])];for(const [id,lv] of Object.entries(v.syl))state.syl[id]=Math.max(state.syl[id]||0,lv);Object.assign(state.tiers,v.tiers);Object.assign(state.notes,v.notes);Object.assign(state.schoolNotes,v.schoolNotes);if(!hasScores())state.scores=v.scores;if(!state.budgetPick.school&&v.budgetPick.school)state.budgetPick.school=v.budgetPick.school;if(!state.budgetPick.uni&&v.budgetPick.uni)state.budgetPick.uni=v.budgetPick.uni;if(JSON.stringify(state.schoolWeights)===JSON.stringify(DEFAULT_WEIGHTS))state.schoolWeights=v.schoolWeights;persist();saved();notice('已合併收藏、志願、筆記、語校與考綱進度')}catch{notice('無法讀取此備份，請檢查格式。')}};
 }
 function sources(){view.innerHTML=section('待追蹤與官方來源','/*CHECKED_ZH*/查核。建議每季複查入試變更預告，2027 年夏季起每月複查募集要項，報名前再確認正式期限。')+'<p class="note">資格自查：國籍、在留資格、是否就讀過日本學校、海外學制及畢業年月。未滿十二年學制須核對指定課程或個別資格審查。 '+link('https://www.mext.go.jp/a_menu/koutou/shikaku/20260525-mxt_daigakuc01-0000_1.pdf','文部科学省・大学入学資格ガイド')+'</p>'+schools.map(s=>{const rs=routes.filter(r=>r.school===s),t=tuitionBy.get(s);return '<details><summary>'+esc(s)+' · '+rs.length+' 條紀錄</summary><p>追蹤令和10年度募集要項、EJU 採認場次、新版 TOEFL 與文件必着日。</p>'+[...new Set(rs.flatMap(r=>r.sources.map(source)))].join('<br>')+(t?'<p><b>學費</b>　'+tuitionText(s)+'</p>':'')+'</details>'}).join('')}
 
 /* ---------- 路由與事件 ---------- */
-function render(){tab=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'overview';nav.innerHTML=Object.entries(tabs).map(([id,name])=>btn('goto',id,name,id===tab)).join('');view.oninput=null;({overview:indexPage,details,schedule,eju,saved,sources})[tab]()}
+function render(){tab=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'overview';nav.innerHTML=Object.entries(tabs).map(([id,name])=>btn('goto',id,name,id===tab)).join('');view.oninput=null;({overview:indexPage,details,schedule,eju,schools:schoolsPage,saved,sources})[tab]()}
 function go(next){if(tab===next)render();else location.hash=next}
 function syncTagButtons(){document.querySelectorAll('button[data-action="tag"]').forEach(b=>b.setAttribute('aria-pressed',selTags.has(b.dataset.id)));view.oninput?.()}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;const id=b.dataset.id;
@@ -225,14 +335,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-acti
  case 'tag':selTags.has(id)?selTags.delete(id):selTags.add(id);syncTagButtons();break;
  case 'cleartags':selTags.clear();syncTagButtons();break;
  case 'ics':exportIcs();break;
+ case 'preset':{const p=WEIGHT_PRESETS.find(x=>x[0]===id);if(!p)break;state.schoolWeights={...p[1]};persist();for(const [k,v] of Object.entries(state.schoolWeights)){const inp=q('[data-weight="'+k+'"]'),lbl=q('[data-wval="'+k+'"]');if(inp)inp.value=v;if(lbl)lbl.textContent=v}view.oninput?.();break}
+ case 'pickarea':{selectedArea=selectedArea===id?'':id;const s=q('#sArea');if(s)s.value=selectedArea;view.oninput?.();break}
+ case 'sfav':state.schoolFavs=state.schoolFavs.includes(id)?state.schoolFavs.filter(x=>x!==id):[...state.schoolFavs,id];persist();if(tab==='saved')saved();else{document.querySelectorAll('button[data-action="sfav"][data-id="'+id+'"]').forEach(el=>{el.textContent=state.schoolFavs.includes(id)?'已收藏':'收藏';el.setAttribute('aria-pressed',state.schoolFavs.includes(id))})}break;
+ case 'scompare':if(schoolComp.includes(id))schoolComp=schoolComp.filter(x=>x!==id);else if(schoolComp.length<3)schoolComp.push(id);else{notice('最多可比較三所語言學校');break}view.oninput?.();break;
  case 'fav':state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];if(!state.favorites.includes(id)){delete state.tiers[id]}persist();if(tab==='saved')saved();else{document.querySelectorAll('button[data-action="fav"][data-id="'+id+'"]').forEach(el=>{el.textContent=state.favorites.includes(id)?'已收藏':'收藏';el.setAttribute('aria-pressed',state.favorites.includes(id))})}break;
  case 'compare':if(comp.includes(id))comp=comp.filter(x=>x!==id);else if(comp.length<3)comp.push(id);else{notice('最多可比較三條途徑');break}if(tab==='overview')view.oninput();else render();break;
  case 'export':{const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='升學手帖-備份.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}
  }});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='mobileCompare'){mobileId=t.value;details()}
+ else if(t.id==='budgetSchool'||t.id==='budgetUni'){state.budgetPick={school:q('#budgetSchool').value,uni:q('#budgetUni').value};persist();const box=q('#budgetSchool')?.closest('.budget-box');if(box)box.outerHTML=budgetHtml()}
  else if(t.dataset.tier){if(t.value)state.tiers[t.dataset.tier]=t.value;else delete state.tiers[t.dataset.tier];persist();saved()}
- else if(t.dataset.note){const v=t.value.trim();if(v)state.notes[t.dataset.note]=v.slice(0,2000);else delete state.notes[t.dataset.note];persist();notice('筆記已儲存')}});
+ else if(t.dataset.note){const v=t.value.trim();if(v)state.notes[t.dataset.note]=v.slice(0,2000);else delete state.notes[t.dataset.note];persist();notice('筆記已儲存')}
+ else if(t.dataset.schoolnote){const v=t.value.trim();if(v)state.schoolNotes[t.dataset.schoolnote]=v.slice(0,2000);else delete state.schoolNotes[t.dataset.schoolnote];persist();notice('語校筆記已儲存')}});
 window.addEventListener('hashchange',render);
-q('#counts').textContent=schools.length+' 所院校　／　'+routes.length+' 條入試紀錄　／　4 科 EJU';
+q('#counts').textContent=schools.length+' 所大學　／　'+routes.length+' 條入試紀錄　／　'+langSchools.length+' 所東京語校　／　4 科 EJU';
 render();

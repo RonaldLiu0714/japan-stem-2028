@@ -20,6 +20,12 @@ ROUTE_REQUIRED = ("school", "unit", "route", "year", "status", "match", "sources
 SYLLABUS_REQUIRED = ("subject", "ja", "zh", "page", "url", "checked")
 CALENDAR_REQUIRED = ("date", "type", "note", "url", "school")
 TUITION_REQUIRED = ("school", "annual", "entrance", "basis")
+AREA_REQUIRED = ("id", "name", "jukuDensity", "jukuNote", "rent", "safety", "safetyNote", "noise", "noiseNote", "commute", "summary")
+LANG_SCHOOL_REQUIRED = ("id", "name", "jaName", "area", "station", "certified", "location", "nationality",
+                        "tuition", "scholarships", "management", "teaching", "ejuSupport", "reputation", "ratings", "sources")
+MGMT_LEVELS = ("寬鬆", "適中", "偏嚴", "嚴格")
+RATING_KEYS = ("juku", "env", "intl", "cost9m", "flex", "eju")
+NAT_KEYS = ("cn", "twHk", "kr", "sea", "west")
 SCORE_PARTS = {"jp": 400, "jpw": 50, "math": 200, "phy": 100, "chem": 100}
 CLOSED = ("停招", "不適用")
 
@@ -104,7 +110,7 @@ def check_thresholds(value, ctx, errors):
                 errors.append(f"{cctx}: missing label")
 
 
-def validate(routes, syllabus, calendar, tuition):
+def validate(routes, syllabus, calendar, tuition, areas, lang_schools):
     errors = []
     checked_dates = []
     seen_routes = set()
@@ -182,6 +188,64 @@ def validate(routes, syllabus, calendar, tuition):
             check_date(t["checked"], ctx, errors)
             checked_dates.append(t["checked"])
 
+    seen_area_ids = set()
+    seen_area_names = set()
+    for i, a in enumerate(areas):
+        ctx = f"schools.areas[{i}] ({a.get('name', '?')})"
+        for field in AREA_REQUIRED:
+            if a.get(field) in (None, ""):
+                errors.append(f"{ctx}: missing required field {field!r}")
+        for rfield in ("jukuDensity", "safety", "noise"):
+            v = a.get(rfield)
+            if not isinstance(v, int) or isinstance(v, bool) or not (1 <= v <= 5):
+                errors.append(f"{ctx}: {rfield} must be an int in 1..5")
+        if a.get("id") in seen_area_ids:
+            errors.append(f"{ctx}: duplicate area id {a.get('id')!r}")
+        seen_area_ids.add(a.get("id"))
+        if a.get("name") in seen_area_names:
+            errors.append(f"{ctx}: duplicate area name {a.get('name')!r}")
+        seen_area_names.add(a.get("name"))
+
+    seen_ls = set()
+    for i, ls in enumerate(lang_schools):
+        ctx = f"schools.schools[{i}] ({ls.get('name', '?')})"
+        for field in LANG_SCHOOL_REQUIRED:
+            if ls.get(field) in (None, "", []):
+                errors.append(f"{ctx}: missing required field {field!r}")
+        if ls.get("id") in seen_ls:
+            errors.append(f"{ctx}: duplicate school id {ls.get('id')!r}")
+        seen_ls.add(ls.get("id"))
+        if ls.get("area") not in seen_area_names:
+            errors.append(f"{ctx}: unknown area {ls.get('area')!r}")
+        mgmt = ls.get("management") or {}
+        if mgmt.get("level") not in MGMT_LEVELS:
+            errors.append(f"{ctx}.management.level: must be one of {MGMT_LEVELS}")
+        ratings = ls.get("ratings") or {}
+        for rk in RATING_KEYS:
+            rv = ratings.get(rk)
+            if not isinstance(rv, int) or isinstance(rv, bool) or not (1 <= rv <= 5):
+                errors.append(f"{ctx}.ratings.{rk}: must be an int in 1..5")
+        nat = ls.get("nationality") or {}
+        if any(not isinstance(nat.get(nk), int) or isinstance(nat.get(nk), bool) or nat.get(nk) < 0 for nk in NAT_KEYS):
+            errors.append(f"{ctx}.nationality: {NAT_KEYS} must be non-negative ints")
+        elif sum(nat[nk] for nk in NAT_KEYS) != 100:
+            errors.append(f"{ctx}.nationality: sum of {NAT_KEYS} must equal 100")
+        tui = ls.get("tuition") or {}
+        for tk in ("firstYear", "nineMonthEst", "entrance"):
+            tv = tui.get(tk)
+            if not isinstance(tv, int) or isinstance(tv, bool) or tv <= 0:
+                errors.append(f"{ctx}.tuition.{tk}: must be a positive int")
+        if not isinstance(tui.get("semiAnnual"), bool):
+            errors.append(f"{ctx}.tuition.semiAnnual: must be a bool")
+        for j, s in enumerate(ls.get("sources") or []):
+            sctx = f"{ctx}.sources[{j}]"
+            if not s.get("title"):
+                errors.append(f"{sctx}: missing title")
+            check_url(s.get("url"), sctx, errors)
+            check_date(s.get("checked"), sctx, errors)
+            if isinstance(s.get("checked"), str) and DATE_RE.match(s["checked"]):
+                checked_dates.append(s["checked"])
+
     if errors:
         raise SystemExit("Validation failed:\n  - " + "\n  - ".join(errors))
     if not checked_dates:
@@ -195,6 +259,9 @@ def main():
     syllabus = read("eju.json")
     calendar = read("calendar.json")
     tuition = read("tuition.json")
+    schools_data = read("schools.json")
+    areas = schools_data["areas"]
+    lang_schools = schools_data["schools"]
     for route in routes:
         route["id"] = key(route["school"], route["unit"], route["route"], route["year"])
         route["tags"] = derive_tags(route.get("field"))
@@ -202,14 +269,14 @@ def main():
     for item in syllabus:
         item.setdefault("id", key(item["subject"], item["ja"], item["page"]))
 
-    latest_checked = validate(routes, syllabus, calendar, tuition)
+    latest_checked = validate(routes, syllabus, calendar, tuition, areas, lang_schools)
     y, m, d = latest_checked.split("-")
     checked_dot = f"{y}.{m}.{d}"
     checked_zh = f"{y} 年 {int(m)} 月 {int(d)} 日"
 
     if check_only:
         print(f"OK: {len(routes)} routes, {len(syllabus)} syllabus items, {len(calendar)} calendar events, "
-              f"{len(tuition)} tuition records (latest checked: {latest_checked})")
+              f"{len(tuition)} tuition records, {len(lang_schools)} language schools (latest checked: {latest_checked})")
         return
 
     snapshot = DATA / "admissions.sqlite.tmp"
@@ -227,6 +294,11 @@ def main():
             CREATE TABLE shared_calendar(date TEXT, type TEXT, note TEXT, url TEXT, school TEXT);
             CREATE TABLE tuition(school TEXT PRIMARY KEY, annual INTEGER, entrance INTEGER, basis TEXT,
               applies TEXT, note TEXT, url TEXT, checked TEXT);
+            CREATE TABLE tokyo_areas(id TEXT PRIMARY KEY, name TEXT, jukuDensity INTEGER, jukuNote TEXT,
+              rent TEXT, safety INTEGER, safetyNote TEXT, noise INTEGER, noiseNote TEXT, commute TEXT, summary TEXT);
+            CREATE TABLE language_schools(id TEXT PRIMARY KEY, name TEXT, jaName TEXT, area TEXT, station TEXT,
+              certified TEXT, location TEXT, nationality TEXT, tuition TEXT, scholarships TEXT, management TEXT,
+              teaching TEXT, ejuSupport TEXT, reputation TEXT, ratings TEXT, sources TEXT);
         """)
 
         def insert(table, row):
@@ -247,11 +319,16 @@ def main():
             insert("shared_calendar", event)
         for t in tuition:
             insert("tuition", t)
+        for a in areas:
+            insert("tokyo_areas", a)
+        for ls in lang_schools:
+            insert("language_schools", ls)
         assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
     db.close()
     snapshot.replace(DATA / "admissions.sqlite")
 
-    payload = json.dumps(dict(routes=routes, syllabus=syllabus, calendar=calendar, tuition=tuition),
+    payload = json.dumps(dict(routes=routes, syllabus=syllabus, calendar=calendar, tuition=tuition,
+                              areas=areas, langSchools=lang_schools),
                          ensure_ascii=False).replace("<", "\\u003c")
     src = ROOT / "src"
     script = (src / "guide.js").read_text(encoding="utf-8").replace("/*CHECKED_ZH*/", checked_zh)
@@ -265,7 +342,7 @@ def main():
     (ROOT / "dist").mkdir(exist_ok=True)
     (ROOT / "dist/index.html").write_text(html, encoding="utf-8")
     print(f"{len(routes)} routes, {len(syllabus)} syllabus items, {len(tuition)} tuition records, "
-          f"{len(html.encode())} HTML bytes (latest checked: {latest_checked})")
+          f"{len(lang_schools)} language schools, {len(html.encode())} HTML bytes (latest checked: {latest_checked})")
 
 
 if __name__ == "__main__":
