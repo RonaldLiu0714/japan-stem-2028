@@ -25,4 +25,38 @@ select.lv{flex-shrink:0;font-size:.8rem;padding:3px 6px}select.lv1{background:#f
 .score-pill{display:inline-block;background:var(--ink);color:#fff;font-weight:700;font-size:.82rem;padding:2px 9px;border-radius:999px}
 .budget-box select{width:100%;max-width:100%}.budget-box label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px;font-size:.84rem}
 .card textarea{width:100%;font:inherit;font-size:.84rem;border:1px solid #bbc5be;border-radius:5px;padding:6px;margin-top:4px;background:#fffefa}
+.map-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fffefa;margin:10px 0}
+.map-bar .actions{gap:6px}
+.map-keybox{border:1px solid #d4b25c;background:#fcf7e8;border-radius:8px;padding:14px 18px;margin:10px 0;font-size:.86rem}
+.map-keybox ol{margin:8px 0 10px;padding-left:20px}.map-keybox li{margin:4px 0}
+.map-keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.map-keyrow input{flex:1;min-width:240px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84rem}
+.map-layers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 12px}
+.layer-btn{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;padding:5px 11px;border-radius:999px;background:#fffefa;color:var(--ink);border:1px solid #bbc5be}
+.layer-btn[aria-pressed=true]{background:#eef2f0;color:var(--ink);border-color:var(--ink);font-weight:600}
+.layer-btn[aria-pressed=false]{opacity:.52;background:#f5f5f0}
+.layer-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
+.layer-dot.star{background:#f59e0b;box-shadow:0 0 0 2px #fde68a}
+.map-shell{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
+.map-stage{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#ebeae2;min-height:580px}
+#gmap{width:100%;height:620px;min-height:580px}
+.map-fallback{padding:24px;color:var(--ink);font-size:.9rem}
+.map-side{display:flex;flex-direction:column;gap:10px;max-height:620px;overflow-y:auto;padding-right:2px}
+.map-card{border:1px solid var(--line);border-radius:8px;background:#fffefa;padding:12px 14px;font-size:.84rem}
+.map-card h3{margin:0 0 6px;font-size:1.05rem;font-family:"Songti TC",serif}
+.map-card select{width:100%;margin-top:4px}
+.nearby-cats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.nearby-cats button{font-size:.78rem;padding:4px 9px;border-radius:999px}
+.nearby-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:280px;overflow-y:auto}
+.nearby-item{border:1px solid #e4e6de;border-radius:6px;padding:7px 9px;background:#fdfcf8;display:flex;flex-direction:column;gap:2px;cursor:pointer;text-align:left}
+.nearby-item:hover{border-color:var(--ink);background:#f4f7f4}
+.nearby-item b{font-size:.84rem;color:var(--ink)}.nearby-item small{font-size:.75rem;color:#50645d}
+.curated-mini{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:170px;overflow-y:auto}
+.curated-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px;border-radius:5px;background:#f5f6f0;font-size:.78rem;cursor:pointer;border:0;text-align:left;width:100%;color:var(--ink)}
+.curated-row:hover{background:#e7ece8}
+.iw{max-width:290px;font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;color:#24303a}
+.iw h4{margin:0 0 4px;font-size:15px;color:#182f49}.iw p{margin:4px 0}.iw .iw-acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.iw .iw-acts button,.iw .iw-acts a{font-size:12px;padding:3px 8px;border-radius:4px;border:1px solid #bbc5be;background:#fffefa;color:#182f49;text-decoration:none;cursor:pointer}
+.iw .iw-acts button[aria-pressed=true]{background:#182f49;color:#fff;border-color:#182f49}
+.map-directory{margin-top:14px}
+@media(max-width:920px){.map-shell{grid-template-columns:1fr}#gmap{height:460px;min-height:420px}.map-stage{min-height:420px}.map-side{max-height:none}}
 @media(max-width:680px){.wgrid,.areas{grid-template-columns:1fr}}

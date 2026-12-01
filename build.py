@@ -86,6 +86,14 @@ def check_url(value, ctx, errors):
         errors.append(f"{ctx}: invalid URL {value!r}")
 
 
+def check_latlng(item, ctx, errors):
+    lat, lng = item.get("lat"), item.get("lng")
+    if not isinstance(lat, (int, float)) or isinstance(lat, bool) or not (24 <= lat <= 46):
+        errors.append(f"{ctx}: lat must be a number in 24..46 (got {lat!r})")
+    if not isinstance(lng, (int, float)) or isinstance(lng, bool) or not (122 <= lng <= 146):
+        errors.append(f"{ctx}: lng must be a number in 122..146 (got {lng!r})")
+
+
 def check_thresholds(value, ctx, errors):
     """thresholds = [[{label, parts, min}, ...], ...]; any alternative set may pass."""
     if value is None:
@@ -110,7 +118,7 @@ def check_thresholds(value, ctx, errors):
                 errors.append(f"{cctx}: missing label")
 
 
-def validate(routes, syllabus, calendar, tuition, areas, lang_schools):
+def validate(routes, syllabus, calendar, tuition, areas, lang_schools, map_data):
     errors = []
     checked_dates = []
     seen_routes = set()
@@ -246,6 +254,76 @@ def validate(routes, syllabus, calendar, tuition, areas, lang_schools):
             if isinstance(s.get("checked"), str) and DATE_RE.match(s["checked"]):
                 checked_dates.append(s["checked"])
 
+    mctx = "map"
+    check_date(map_data.get("checked"), mctx, errors)
+    if isinstance(map_data.get("checked"), str) and DATE_RE.match(map_data["checked"]):
+        checked_dates.append(map_data["checked"])
+    cfg = map_data.get("config") or {}
+    if not isinstance(cfg.get("googleMapsApiKey"), str) or not cfg["googleMapsApiKey"].strip():
+        errors.append("map.config.googleMapsApiKey: missing API key")
+    check_url(cfg.get("onlineUrl"), "map.config.onlineUrl", errors)
+
+    seen_sc = set()
+    for i, sc in enumerate(map_data.get("schoolCoords") or []):
+        sctx = f"map.schoolCoords[{i}] ({sc.get('id', '?')})"
+        sid = sc.get("id")
+        if sid not in seen_ls:
+            errors.append(f"{sctx}: unknown language school id {sid!r}")
+        elif sid in seen_sc:
+            errors.append(f"{sctx}: duplicate schoolCoord id {sid!r}")
+        seen_sc.add(sid)
+        if not sc.get("address"):
+            errors.append(f"{sctx}: missing address")
+        check_latlng(sc, sctx, errors)
+    if seen_sc != seen_ls:
+        errors.append(f"map.schoolCoords: missing coords for {sorted(seen_ls - seen_sc)}")
+
+    seen_ac = set()
+    for i, ac in enumerate(map_data.get("areaCoords") or []):
+        actx = f"map.areaCoords[{i}] ({ac.get('id', '?')})"
+        aid = ac.get("id")
+        if aid not in seen_area_ids:
+            errors.append(f"{actx}: unknown area id {aid!r}")
+        elif aid in seen_ac:
+            errors.append(f"{actx}: duplicate areaCoord id {aid!r}")
+        seen_ac.add(aid)
+        check_latlng(ac, actx, errors)
+    if seen_ac != seen_area_ids:
+        errors.append(f"map.areaCoords: missing coords for {sorted(seen_area_ids - seen_ac)}")
+
+    seen_campuses = set()
+    campus_schools = set()
+    for i, cp in enumerate(map_data.get("campuses") or []):
+        cctx = f"map.campuses[{i}] ({cp.get('school', '?')} / {cp.get('campus', '?')})"
+        for field in ("id", "school", "campus", "units", "address", "region"):
+            if not cp.get(field):
+                errors.append(f"{cctx}: missing required field {field!r}")
+        cid = cp.get("id")
+        if cid in seen_campuses:
+            errors.append(f"{cctx}: duplicate campus id {cid!r}")
+        seen_campuses.add(cid)
+        if cp.get("school") not in schools:
+            errors.append(f"{cctx}: school not found in admissions.json")
+        else:
+            campus_schools.add(cp["school"])
+        if cp.get("region") not in ("tokyo", "japan"):
+            errors.append(f"{cctx}: region must be 'tokyo' or 'japan'")
+        check_latlng(cp, cctx, errors)
+    if campus_schools != schools:
+        errors.append(f"map.campuses: missing STEM campus for {sorted(schools - campus_schools)}")
+
+    for kind in ("juku", "stations", "shopping"):
+        seen_kind = set()
+        for i, item in enumerate(map_data.get(kind) or []):
+            kctx = f"map.{kind}[{i}] ({item.get('name', '?')})"
+            kid = item.get("id")
+            if not kid or not item.get("name"):
+                errors.append(f"{kctx}: missing id or name")
+            if kid in seen_kind:
+                errors.append(f"{kctx}: duplicate id {kid!r}")
+            seen_kind.add(kid)
+            check_latlng(item, kctx, errors)
+
     if errors:
         raise SystemExit("Validation failed:\n  - " + "\n  - ".join(errors))
     if not checked_dates:
@@ -262,6 +340,7 @@ def main():
     schools_data = read("schools.json")
     areas = schools_data["areas"]
     lang_schools = schools_data["schools"]
+    map_data = read("map.json")
     for route in routes:
         route["id"] = key(route["school"], route["unit"], route["route"], route["year"])
         route["tags"] = derive_tags(route.get("field"))
@@ -269,14 +348,15 @@ def main():
     for item in syllabus:
         item.setdefault("id", key(item["subject"], item["ja"], item["page"]))
 
-    latest_checked = validate(routes, syllabus, calendar, tuition, areas, lang_schools)
+    latest_checked = validate(routes, syllabus, calendar, tuition, areas, lang_schools, map_data)
     y, m, d = latest_checked.split("-")
     checked_dot = f"{y}.{m}.{d}"
     checked_zh = f"{y} 年 {int(m)} 月 {int(d)} 日"
 
     if check_only:
         print(f"OK: {len(routes)} routes, {len(syllabus)} syllabus items, {len(calendar)} calendar events, "
-              f"{len(tuition)} tuition records, {len(lang_schools)} language schools (latest checked: {latest_checked})")
+              f"{len(tuition)} tuition records, {len(lang_schools)} language schools, "
+              f"{len(map_data['campuses'])} STEM campuses (latest checked: {latest_checked})")
         return
 
     snapshot = DATA / "admissions.sqlite.tmp"
@@ -299,6 +379,8 @@ def main():
             CREATE TABLE language_schools(id TEXT PRIMARY KEY, name TEXT, jaName TEXT, area TEXT, station TEXT,
               certified TEXT, location TEXT, nationality TEXT, tuition TEXT, scholarships TEXT, management TEXT,
               teaching TEXT, ejuSupport TEXT, reputation TEXT, ratings TEXT, sources TEXT);
+            CREATE TABLE map_points(id TEXT PRIMARY KEY, kind TEXT, name TEXT, area TEXT, address TEXT,
+              lat REAL, lng REAL, meta TEXT);
         """)
 
         def insert(table, row):
@@ -323,12 +405,34 @@ def main():
             insert("tokyo_areas", a)
         for ls in lang_schools:
             insert("language_schools", ls)
+        ls_by_id = {ls["id"]: ls for ls in lang_schools}
+        area_by_id = {a["id"]: a for a in areas}
+        for sc in map_data["schoolCoords"]:
+            ls = ls_by_id[sc["id"]]
+            insert("map_points", dict(id=f"lang:{sc['id']}", kind="lang", name=ls["name"], area=ls["area"],
+                                      address=sc["address"], lat=sc["lat"], lng=sc["lng"], meta=sc))
+        for ac in map_data["areaCoords"]:
+            ar = area_by_id[ac["id"]]
+            insert("map_points", dict(id=f"area:{ac['id']}", kind="area", name=ar["name"], area=ar["name"],
+                                      address="", lat=ac["lat"], lng=ac["lng"], meta=ar))
+        for cp in map_data["campuses"]:
+            insert("map_points", dict(id=f"uni:{cp['id']}", kind="uni", name=f"{cp['school']} {cp['campus']}",
+                                      area=cp["region"], address=cp["address"], lat=cp["lat"], lng=cp["lng"], meta=cp))
+        for jk in map_data["juku"]:
+            insert("map_points", dict(id=f"juku:{jk['id']}", kind="juku", name=jk["name"], area=jk.get("area", ""),
+                                      address=jk.get("address", ""), lat=jk["lat"], lng=jk["lng"], meta=jk))
+        for st in map_data["stations"]:
+            insert("map_points", dict(id=f"station:{st['id']}", kind="station", name=st["name"], area="",
+                                      address=st.get("lines", ""), lat=st["lat"], lng=st["lng"], meta=st))
+        for sp in map_data["shopping"]:
+            insert("map_points", dict(id=f"shopping:{sp['id']}", kind="shopping", name=sp["name"], area=sp.get("area", ""),
+                                      address="", lat=sp["lat"], lng=sp["lng"], meta=sp))
         assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
     db.close()
     snapshot.replace(DATA / "admissions.sqlite")
 
     payload = json.dumps(dict(routes=routes, syllabus=syllabus, calendar=calendar, tuition=tuition,
-                              areas=areas, langSchools=lang_schools),
+                              areas=areas, langSchools=lang_schools, mapData=map_data),
                          ensure_ascii=False).replace("<", "\\u003c")
     src = ROOT / "src"
     script = (src / "guide.js").read_text(encoding="utf-8").replace("/*CHECKED_ZH*/", checked_zh)
@@ -342,7 +446,7 @@ def main():
     (ROOT / "dist").mkdir(exist_ok=True)
     (ROOT / "dist/index.html").write_text(html, encoding="utf-8")
     print(f"{len(routes)} routes, {len(syllabus)} syllabus items, {len(tuition)} tuition records, "
-          f"{len(lang_schools)} language schools, {len(html.encode())} HTML bytes (latest checked: {latest_checked})")
+          f"{len(lang_schools)} language schools, {len(map_data['campuses'])} STEM campuses, {len(html.encode())} HTML bytes (latest checked: {latest_checked})")
 
 
 if __name__ == "__main__":
