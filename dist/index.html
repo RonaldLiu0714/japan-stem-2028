@@ -27,6 +27,8 @@ select.lv{flex-shrink:0;font-size:.8rem;padding:3px 6px}select.lv1{background:#f
 .card textarea{width:100%;font:inherit;font-size:.84rem;border:1px solid #bbc5be;border-radius:5px;padding:6px;margin-top:4px;background:#fffefa}
 .map-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fffefa;margin:10px 0}
 .map-bar .actions{gap:6px}
+.map-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.map-sep{width:1px;height:20px;background:var(--line);margin:0 2px}
 .map-keybox{border:1px solid #d4b25c;background:#fcf7e8;border-radius:8px;padding:14px 18px;margin:10px 0;font-size:.86rem}
 .map-keybox ol{margin:8px 0 10px;padding-left:20px}.map-keybox li{margin:4px 0}
 .map-keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.map-keyrow input{flex:1;min-width:240px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84rem}
@@ -34,8 +36,13 @@ select.lv{flex-shrink:0;font-size:.8rem;padding:3px 6px}select.lv1{background:#f
 .layer-btn{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;padding:5px 11px;border-radius:999px;background:#fffefa;color:var(--ink);border:1px solid #bbc5be}
 .layer-btn[aria-pressed=true]{background:#eef2f0;color:var(--ink);border-color:var(--ink);font-weight:600}
 .layer-btn[aria-pressed=false]{opacity:.52;background:#f5f5f0}
+.layer-btn.auto-dim{opacity:.72;border-style:dashed}
+.layer-badge{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;line-height:1;flex-shrink:0}
+.layer-badge.sq{border-radius:4px}
+.layer-badge.dia{border-radius:3px;transform:rotate(45deg)}.layer-badge.dia b{transform:rotate(-45deg);font-weight:700}
 .layer-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
 .layer-dot.star{background:#f59e0b;box-shadow:0 0 0 2px #fde68a}
+#zoomHint{font-size:.76rem;color:#50645d;margin-left:4px}
 .map-shell{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
 .map-stage{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#ebeae2;min-height:580px}
 #gmap{width:100%;height:620px;min-height:580px}
@@ -392,16 +399,46 @@ function sources(){view.innerHTML=section('待追蹤與官方來源','2026 年 1
 
 /* ---------- 地圖探索（方案 C2：核心座標自整＋Google 即時周邊） ---------- */
 const GM_KEY_STORE='jp-stem-2028.gmapsKey';
+const GM_STYLE_STORE='jp-stem-2028.mapStyle';
 const PLACES_CACHE_STORE='jp-stem-2028.places.v1';
 const PLACES_TTL=7*864e5;
 const MAP_LAYERS=[
- ['lang','語言學校','#2563eb'],
- ['uni','大學理工校區','#0f766e'],
- ['juku','主流私塾','#7c3aed'],
- ['station','車站','#d97706'],
- ['shopping','商業街','#db2777'],
- ['area','7 大生活圈','#475569'],
- ['nearby','Google 即時周邊','#dc2626']
+ ['lang','語言學校','#2563eb','語'],
+ ['uni','大學理工校區','#0f766e','大'],
+ ['juku','主流私塾','#7c3aed','塾'],
+ ['station','車站','#d97706','駅'],
+ ['shopping','商業街','#db2777','商'],
+ ['area','7 大生活圈','#475569','圈'],
+ ['nearby','Google 即時周邊','#dc2626','•']
+];
+const LAYER_MIN_ZOOM={station:13,shopping:13,juku:10,area:10};
+const PAPER_MAP_STYLES=[
+ {elementType:'geometry',stylers:[{color:'#f4f2ea'}]},
+ {elementType:'labels.text.fill',stylers:[{color:'#33444f'}]},
+ {elementType:'labels.text.stroke',stylers:[{color:'#fbfaf5'},{weight:2.5}]},
+ {featureType:'poi',elementType:'labels.icon',stylers:[{visibility:'off'}]},
+ {featureType:'poi.business',stylers:[{visibility:'off'}]},
+ {featureType:'poi.attraction',stylers:[{visibility:'off'}]},
+ {featureType:'poi.government',stylers:[{visibility:'off'}]},
+ {featureType:'poi.medical',stylers:[{visibility:'off'}]},
+ {featureType:'poi.place_of_worship',stylers:[{visibility:'off'}]},
+ {featureType:'poi.sports_complex',stylers:[{visibility:'off'}]},
+ {featureType:'poi.school',elementType:'labels',stylers:[{visibility:'off'}]},
+ {featureType:'poi.park',elementType:'geometry',stylers:[{color:'#dce8de'}]},
+ {featureType:'poi.park',elementType:'labels.text.fill',stylers:[{color:'#4e6b5c'}]},
+ {featureType:'water',elementType:'geometry',stylers:[{color:'#c8d8e0'}]},
+ {featureType:'water',elementType:'labels.text.fill',stylers:[{color:'#4d6b7a'}]},
+ {featureType:'road',elementType:'geometry',stylers:[{color:'#ffffff'}]},
+ {featureType:'road',elementType:'geometry.stroke',stylers:[{color:'#e1dfd5'}]},
+ {featureType:'road',elementType:'labels.icon',stylers:[{visibility:'off'}]},
+ {featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#f9f8f3'}]},
+ {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#ece6d4'}]},
+ {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#d9cfb6'}]},
+ {featureType:'road.local',elementType:'labels.text.fill',stylers:[{color:'#7c888d'}]},
+ {featureType:'transit.line',elementType:'geometry',stylers:[{color:'#9aaeb8'},{weight:1.6}]},
+ {featureType:'transit.station',elementType:'labels.icon',stylers:[{visibility:'on'}]},
+ {featureType:'transit.station',elementType:'labels.text.fill',stylers:[{color:'#182f49'}]},
+ {featureType:'administrative.neighborhood',elementType:'labels.text.fill',stylers:[{color:'#576870'}]}
 ];
 const NEARBY_CATS=[
  ['supermarket','超市',['supermarket']],
@@ -410,7 +447,8 @@ const NEARBY_CATS=[
  ['restaurant','餐廳',['restaurant']],
  ['attraction','景點／公園',['tourist_attraction','park']]
 ];
-const mapState={region:'tokyo',layers:Object.fromEntries(MAP_LAYERS.map(([k])=>[k,true])),selectedKey:'',nearbyCat:'supermarket',circleOn:true};
+const savedMapStyle=(()=>{try{return localStorage.getItem(GM_STYLE_STORE)==='default'?'default':'paper'}catch{return 'paper'}})();
+const mapState={region:'tokyo',style:savedMapStyle,layers:Object.fromEntries(MAP_LAYERS.map(([k])=>[k,true])),selectedKey:'',nearbyCat:'supermarket',circleOn:true};
 let gmap=null,gmapInfo=null,gmapCircle=null,gmapLoadPromise=null,gmapLoadedKey='',gmapAuthError=false;
 const mapMarkers=new Map(),nearbyMarkers=[];
 
@@ -436,15 +474,56 @@ function allMapPoints(){
  for(const ac of (mapData.areaCoords||[])){const ar=areaByName.get(areas.find(x=>x.id===ac.id)?.name);if(ar)pts.push({key:'area:'+ac.id,kind:'area',title:'生活圈：'+ar.name,sub:'私塾 '+stars(ar.jukuDensity)+' · 治安 '+stars(ar.safety)+' · 月租 '+ar.rent,lat:ac.lat,lng:ac.lng,address:'',note:ar.summary+' '+ar.commute,raw:ar})}
  return pts;
 }
-function markerSvg(color,fav,kind){
+const LANG_SHORT={
+ 'isi-baba':'ISI 高田馬場','human-tokyo':'修曼東京','sendagaya':'千駄谷',
+ 'unitas-tokyo':'優尼塔斯','arc-tokyo':'ARC 東京','abk-college':'ABK 學館',
+ 'akamonkai':'赤門會','tokyo-galaxy':'東京銀河','naganuma':'長沼學校',
+ 'kai-tokyo':'KAI 新宿','kla-shinjuku':'京進 KLA','tcc-nakano':'TCC 中野'
+};
+const UNI_SHORT={
+ '東京大學':'東大','東京科學大學':'東科大','東京農工大學':'東農工',
+ '電氣通信大學':'電通大','橫濱國立大學':'橫國大','千葉大學':'千葉大',
+ '筑波大學':'筑波大','京都大學':'京大','大阪大學':'阪大',
+ '東北大學':'東北大','名古屋大學':'名大','名古屋工業大學':'名工大',
+ '北海道大學':'北大','九州大學':'九大','神戶大學':'神戶大',
+ '廣島大學':'廣島大','岡山大學':'岡山大','金澤大學':'金澤大'
+};
+function shortPointName(pt){
+ if(pt.kind==='lang')return LANG_SHORT[pt.raw.id]||pt.raw.name.replace(/日本語學校.*|語言學院.*/,'').trim();
+ if(pt.kind==='uni'){const s=UNI_SHORT[pt.raw.school]||pt.raw.school,c=pt.raw.campus.replace(/校區$/,'');return s==='筑波大'?s:(s+'・'+c)}
+ return pt.title;
+}
+function markerSvg(color,fav,kind,labelText=''){
  if(fav){
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="'+color+'" stroke="#f59e0b" stroke-width="3.5"/><path d="M16 7l2.5 5.2 5.7.8-4.1 4 1 5.7L16 20l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="#fff"/></svg>';
-  return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg),scaledSize:new google.maps.Size(32,32),anchor:new google.maps.Point(16,16)};
+  const text=esc(labelText),w=Math.max(70,text.length*12+20),h=52,cx=w/2;
+  const ch=kind==='lang'?'語':kind==='uni'?'大':'★';
+  const badge=ch==='★'
+   ?'<path d="M'+cx+' 7l2.4 5 5.4.8-3.9 3.8.9 5.4L'+cx+' 19.4l-4.8 2.6.9-5.4L'+(cx-7.8)+' 12.8l5.4-.8z" fill="#fff"/>'
+   :'<text x="'+cx+'" y="20.5" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,\'PingFang TC\',sans-serif">'+ch+'</text>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'
+   +'<circle cx="'+cx+'" cy="16" r="13" fill="'+color+'" stroke="#f59e0b" stroke-width="3"/>'+badge
+   +'<circle cx="'+(cx+9)+'" cy="7" r="5" fill="#f59e0b" stroke="#fff" stroke-width="1.2"/>'
+   +'<rect x="2" y="32" width="'+(w-4)+'" height="18" rx="6" fill="#fffefa" stroke="#f59e0b" stroke-width="1.5"/>'
+   +'<text x="'+cx+'" y="44.5" text-anchor="middle" fill="#182f49" font-size="11" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,\'PingFang TC\',sans-serif">'+text+'</text></svg>';
+  return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg),scaledSize:new google.maps.Size(w,h),anchor:new google.maps.Point(cx,16)};
  }
- const r=kind==='lang'||kind==='uni'?10:kind==='juku'?9:kind==='area'?11:8;
- const size=r*2+6,c=size/2;
- const inner=kind==='area'?'<circle cx="'+c+'" cy="'+c+'" r="'+(r-3)+'" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 2"/>':'';
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'"><circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="'+color+'" stroke="#fff" stroke-width="2.2"/>'+inner+'</svg>';
+ if(kind==='juku'||kind==='station'){
+  const s=kind==='juku'?24:22,r=kind==='juku'?6:4,ch=kind==='juku'?'塾':'駅';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+s+'" height="'+s+'" viewBox="0 0 '+s+' '+s+'"><rect x="2" y="2" width="'+(s-4)+'" height="'+(s-4)+'" rx="'+r+'" fill="'+color+'" stroke="#fff" stroke-width="2"/><text x="'+(s/2)+'" y="'+(s/2+4)+'" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,\'PingFang TC\',sans-serif">'+ch+'</text></svg>';
+  return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg),scaledSize:new google.maps.Size(s,s),anchor:new google.maps.Point(s/2,s/2)};
+ }
+ if(kind==='shopping'){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><rect x="5" y="5" width="16" height="16" rx="3" transform="rotate(45 13 13)" fill="'+color+'" stroke="#fff" stroke-width="2"/><text x="13" y="17" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,\'PingFang TC\',sans-serif">商</text></svg>';
+  return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg),scaledSize:new google.maps.Size(26,26),anchor:new google.maps.Point(13,13)};
+ }
+ if(kind==='nearby'){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="'+color+'" stroke="#fff" stroke-width="2"/><circle cx="9" cy="9" r="2.2" fill="#fff"/></svg>';
+  return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg),scaledSize:new google.maps.Size(18,18),anchor:new google.maps.Point(9,9)};
+ }
+ const r=kind==='uni'?12:11,size=r*2+6,c=size/2;
+ const ch=kind==='lang'?'語':kind==='uni'?'大':kind==='area'?'圈':'';
+ const ring=kind==='uni'?'<circle cx="'+c+'" cy="'+c+'" r="'+(r-2.5)+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>':kind==='area'?'<circle cx="'+c+'" cy="'+c+'" r="'+(r-2.5)+'" fill="none" stroke="#fff" stroke-width="1.3" stroke-dasharray="2 2"/>':'';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'"><circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="'+color+'" stroke="#fff" stroke-width="2.2"/>'+ring+'<text x="'+c+'" y="'+(c+4)+'" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,\'PingFang TC\',sans-serif">'+ch+'</text></svg>';
  return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg),scaledSize:new google.maps.Size(size,size),anchor:new google.maps.Point(c,c)};
 }
 function loadGoogleMaps(key){
@@ -496,9 +575,29 @@ function refreshMarkerIcons(){
  for(const pt of allMapPoints()){
   const mk=mapMarkers.get(pt.key);if(!mk)continue;
   const fav=isPointFav(pt);
-  mk.setIcon(markerSvg(colorBy[pt.kind],fav,pt.kind));
+  mk.setIcon(markerSvg(colorBy[pt.kind],fav,pt.kind,fav?shortPointName(pt):''));
   mk.setZIndex(fav?400:pt.kind==='uni'||pt.kind==='lang'?200:100);
  }
+}
+function syncMarkerVisibility(){
+ const z=gmap?.getZoom()??12;
+ for(const pt of allMapPoints()){
+  const mk=mapMarkers.get(pt.key);if(!mk)continue;
+  const on=mapState.layers[pt.kind]&&(z>=(LAYER_MIN_ZOOM[pt.kind]||0)||mapState.selectedKey===pt.key);
+  mk.setMap(gmap&&on?gmap:null);
+ }
+ document.querySelectorAll('button[data-action="maplayer"]').forEach(b=>{
+  const k=b.dataset.id,minZ=LAYER_MIN_ZOOM[k]||0;
+  b.classList.toggle('auto-dim',Boolean(mapState.layers[k]&&z<minZ));
+ });
+ const hint=q('#zoomHint');
+ if(hint)hint.textContent=z<10?'（大範圍視角：放大後自動展開私塾・車站・商業街）':z<13?'（放大至街區層級自動顯示車站・商業街）':'';
+}
+function setMapStyle(style){
+ mapState.style=style==='default'?'default':'paper';
+ try{localStorage.setItem(GM_STYLE_STORE,mapState.style)}catch{}
+ document.querySelectorAll('button[data-action="mapstyle"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===mapState.style));
+ if(gmap)gmap.setOptions({styles:mapState.style==='paper'?PAPER_MAP_STYLES:null});
 }
 function readPlacesCache(cacheKey){
  try{
@@ -613,6 +712,7 @@ function focusMapPoint(ptKey){
   if(mk&&!mapState.layers[pt.kind]){mapState.layers[pt.kind]=true;mk.setMap(gmap);document.querySelector('button[data-action="maplayer"][data-id="'+pt.kind+'"]')?.setAttribute('aria-pressed','true')}
   gmap.panTo({lat:pt.lat,lng:pt.lng});
   if((gmap.getZoom()||0)<13)gmap.setZoom(14);
+  syncMarkerVisibility();
   if(mk){gmapInfo.setContent(pointInfoHtml(pt));gmapInfo.open(gmap,mk)}
   updateCircle(pt);
  }
@@ -643,7 +743,7 @@ async function initGoogleMap(){
   if(gmapAuthError)return;
   const {Map}=await google.maps.importLibrary('maps');
   stage.innerHTML='';
-  gmap=new Map(stage,{center:{lat:35.706,lng:139.718},zoom:12,mapTypeControl:false,streetViewControl:true,fullscreenControl:true});
+  gmap=new Map(stage,{center:{lat:35.706,lng:139.718},zoom:12,mapTypeControl:false,streetViewControl:true,fullscreenControl:true,styles:mapState.style==='paper'?PAPER_MAP_STYLES:null});
   gmapInfo=new google.maps.InfoWindow();
   mapMarkers.clear();nearbyMarkers.length=0;gmapCircle=null;
   const colorBy=Object.fromEntries(MAP_LAYERS.map(([k,,c])=>[k,c]));
@@ -651,9 +751,9 @@ async function initGoogleMap(){
    const fav=isPointFav(pt);
    const mk=new google.maps.Marker({
     position:{lat:pt.lat,lng:pt.lng},
-    map:mapState.layers[pt.kind]?gmap:null,
+    map:null,
     title:pt.title,
-    icon:markerSvg(colorBy[pt.kind],fav,pt.kind),
+    icon:markerSvg(colorBy[pt.kind],fav,pt.kind,fav?shortPointName(pt):''),
     zIndex:fav?400:pt.kind==='uni'||pt.kind==='lang'?200:100
    });
    mk.addListener('click',()=>{
@@ -666,7 +766,9 @@ async function initGoogleMap(){
    });
    mapMarkers.set(pt.key,mk);
   }
+  gmap.addListener('zoom_changed',syncMarkerVisibility);
   if(mapState.region==='japan')setMapRegion('japan');
+  syncMarkerVisibility();
   if(mapState.selectedKey)focusMapPoint(mapState.selectedKey);
  }catch(err){
   renderMapError('Google 地圖載入失敗：'+esc(err?.message||String(err)));
@@ -683,13 +785,19 @@ function mapDirectoryHtml(){
  ];
  return '<div class="map-directory">'+groups.map(([title,list],idx)=>'<details '+(idx===0?'open':'')+'><summary>'+title+'</summary>'+list.map(row).join('')+'</details>').join('')+'</div>';
 }
+function layerBadgeHtml(k,c,ch){
+ if(k==='nearby')return '<i class="layer-dot" style="background:'+c+'"></i>';
+ if(k==='juku'||k==='station')return '<i class="layer-badge sq" style="background:'+c+'">'+ch+'</i>';
+ if(k==='shopping')return '<i class="layer-badge dia" style="background:'+c+'"><b>'+ch+'</b></i>';
+ return '<i class="layer-badge" style="background:'+c+'">'+ch+'</i>';
+}
 function mapPage(){
  const pts=allMapPoints(),langs=pts.filter(p=>p.kind==='lang'),unis=pts.filter(p=>p.kind==='uni');
  const key=getApiKey(),masked=key?(key.slice(0,8)+'…'+key.slice(-4)):'未設定';
  view.innerHTML=section('東京・日本升學地圖（方案 C2）','語校、大學理工校區、主流私塾與車站由專案實測座標整理；點選語校或大學即可畫出 2 km 步行圈（約 25 分鐘），並即時向 Google 查詢周邊生活設施。')
- +'<div class="map-bar"><div class="actions">'+btn('mapregion','tokyo','東京視角',mapState.region==='tokyo')+btn('mapregion','japan','全國視角',mapState.region==='japan')+'</div>'
+ +'<div class="map-bar"><div class="map-group"><div class="actions">'+btn('mapregion','tokyo','東京視角',mapState.region==='tokyo')+btn('mapregion','japan','全國視角',mapState.region==='japan')+'</div><span class="map-sep" aria-hidden="true"></span><div class="actions">'+btn('mapstyle','paper','和紙手帖風',mapState.style==='paper')+btn('mapstyle','default','Google 原生',mapState.style==='default')+'</div></div>'
  +'<select id="mapFocus" aria-label="快速定位學校或校區"><option value="">快速定位語校或大學校區…</option><optgroup label="東京語言學校 (12)">'+langs.map(p=>'<option value="'+esc(p.key)+'" '+(mapState.selectedKey===p.key?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</optgroup><optgroup label="大學理工校區 (22)">'+unis.map(p=>'<option value="'+esc(p.key)+'" '+(mapState.selectedKey===p.key?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</optgroup></select></div>'
- +'<div class="map-layers" role="group" aria-label="地圖圖層開關">'+MAP_LAYERS.map(([k,label,c])=>'<button type="button" class="layer-btn" data-action="maplayer" data-id="'+k+'" aria-pressed="'+mapState.layers[k]+'"><i class="layer-dot" style="background:'+c+'"></i>'+label+'</button>').join('')+'<span class="layer-btn"><i class="layer-dot star"></i>外框星號＝已收藏</span></div>'
+ +'<div class="map-layers" role="group" aria-label="地圖圖層開關">'+MAP_LAYERS.map(([k,label,c,ch])=>'<button type="button" class="layer-btn" data-action="maplayer" data-id="'+k+'" aria-pressed="'+mapState.layers[k]+'">'+layerBadgeHtml(k,c,ch)+label+'</button>').join('')+'<span class="layer-btn"><i class="layer-dot star"></i>外框星號＋校名＝已收藏</span><span id="zoomHint"></span></div>'
  +'<div class="map-shell"><div class="map-stage"><div id="gmap"><div class="map-fallback">載入地圖中…</div></div></div><aside id="mapSide" class="map-side"></aside></div>'
  +'<details class="map-keybox"><summary>Google Maps API 金鑰設定（目前使用：'+esc(masked)+'）</summary><p>此金鑰受限於你的 GitHub Pages 網域；如要在本機測試或更換金鑰，可在此暫時覆寫（僅存於此瀏覽器）。</p><div class="map-keyrow"><input id="gmapKeyInput" type="text" placeholder="輸入自訂 Google Maps API Key" value=""><button type="button" data-action="savekey">套用並重載地圖</button><button type="button" data-action="resetkey">恢復預設金鑰</button></div></details>'
  +mapDirectoryHtml();
@@ -713,7 +821,8 @@ document.addEventListener('click',e=>{
  case 'cleartags':selTags.clear();syncTagButtons();break;
  case 'ics':exportIcs();break;
  case 'mapregion':setMapRegion(id);break;
- case 'maplayer':{mapState.layers[id]=!mapState.layers[id];const on=mapState.layers[id];b.setAttribute('aria-pressed',on);if(id==='nearby')nearbyMarkers.forEach(m=>m.setMap(on?gmap:null));else for(const pt of allMapPoints())if(pt.kind===id)mapMarkers.get(pt.key)?.setMap(on?gmap:null);break}
+ case 'mapstyle':setMapStyle(id);break;
+ case 'maplayer':{mapState.layers[id]=!mapState.layers[id];const on=mapState.layers[id];b.setAttribute('aria-pressed',on);if(id==='nearby')nearbyMarkers.forEach(m=>m.setMap(on?gmap:null));else syncMarkerVisibility();break}
  case 'focuspoint':focusMapPoint(id);q('#gmap')?.scrollIntoView({behavior:'smooth',block:'nearest'});break;
  case 'mapcircle':{mapState.circleOn=!mapState.circleOn;const pt=allMapPoints().find(x=>x.key===mapState.selectedKey);updateCircle(pt);renderMapSide(pt);break}
  case 'nearbycat':{mapState.nearbyCat=id;const pt=allMapPoints().find(x=>x.key===mapState.selectedKey);renderMapSide(pt);break}
