@@ -34,13 +34,13 @@ CLOSED = ("停招", "不適用")
 TAG_RULES = (
     ("機械", ("機械",)),
     ("電氣電子", ("電氣", "電気", "電子")),
-    ("情報", ("情報", "計算機", "電腦", "計算科學", "媒體", "數理")),
+    ("情報", ("情報", "計算機", "電腦", "計算科學", "媒體", "數理", "數據", "データ", "生物資訊")),
     ("通信", ("通信",)),
     ("半導體", ("半導體", "半導体")),
     ("材料", ("材料",)),
     ("物理・應用物理", ("物理", "光學")),
     ("化學", ("化學", "化学")),
-    ("控制・系統", ("控制", "系統", "智能", "システム", "AI")),
+    ("控制・系統", ("控制", "系統", "智能", "システム", "AI", "機器人", "経営システム")),
     ("航空", ("航空",)),
     ("跨域・入學後分流", ("跨域", "融合", "全域", "進學選擇", "分流", "公告範圍")),
 )
@@ -69,6 +69,59 @@ def derive_sessions(eju_text):
     if re.search(r"11\s*月|/11\b|或\s*11|或11", text):
         sessions.append("11月")
     return sessions
+
+
+APPLY_EVENT_TYPES = ("網路出願", "出願截止", "文件送件", "繳費", "要項配付")
+
+
+def derive_apply_wave(route):
+    """Classify route into an application wave (6–9月 / 10–11月 / 12–1月 / 共通テスト後 / 待公布)."""
+    if route.get("match") in CLOSED:
+        return "停招／不適用", "此途徑已停招或不適用", 99
+
+    rname = route.get("route", "")
+    eju = route.get("eju", "")
+    if "一般選抜" in rname:
+        if "共通テスト" in eju or "共通測驗" in eju:
+            return "第4批：1月底–2月（共通テスト後）", "1月下旬〜2月初出願（須先考共通テスト）", 40
+        return "第3批：12–1月（冬季主力）", "12月底〜1月出願（免共通テスト・純校內筆試）", 31
+
+    shift = 2028 - route["year"]
+    evs = route.get("events") or []
+    pre_months = []
+    apply_dates = []
+    for e in evs:
+        d = date.fromisoformat(e["date"])
+        sy = d.year + shift
+        sm = d.month
+        if e.get("type") == "資格預審" and (sy == 2027 and 8 <= sm <= 11):
+            pre_months.append(sm)
+        if e.get("type") in APPLY_EVENT_TYPES:
+            apply_dates.append((sy, sm, d.day))
+
+    if pre_months and min(pre_months) <= 10 and apply_dates and min(apply_dates)[1] == 12:
+        pm = min(pre_months)
+        return "第2批：10–11月（秋季先發）", f"⚠ {pm}月中旬資格預審 → 12月中旬本申請", 21
+
+    if apply_dates:
+        sy, sm, _ = min(apply_dates)
+        if sy == 2027 and sm == 6:
+            return "第1批：6–9月（夏秋早鳥）", "6月上中旬出願（憑6月EJU受験票先報，全年最早）", 10
+        if sy == 2027 and 7 <= sm <= 9:
+            return "第1批：6–9月（夏秋早鳥）", f"{sm}月出願（夏秋早鳥批次）", 10 + (sm - 6)
+        if sy == 2027 and 10 <= sm <= 11:
+            return "第2批：10–11月（秋季先發）", f"{sm}月出願（秋季先發批次）", 20 + (sm - 10)
+        if (sy == 2027 and sm == 12) or (sy == 2028 and sm == 1):
+            return "第3批：12–1月（冬季主力）", f"{sm}月出願（冬季主力批次）", 30 + (0 if sm == 12 else 1)
+
+    text = f"{rname} {route.get('deadline', '')}"
+    if "10月募集" in text or "11 月實施" in text or "11月実施" in text or "11 月" in text:
+        m = 10 if "10月" in text else 11
+        return "第2批：10–11月（秋季先發）", f"{m}月出願（秋季先發批次）", 20 + (m - 10)
+    if any(k in text for k in ("1月募集", "12月", "1 月", "1月", "2月実施", "3月実施")):
+        return "第3批：12–1月（冬季主力）", "12月〜1月出願（冬季主力批次）", 32
+
+    return "時期待公布", "具體出願日期依當年度要項", 50
 
 
 def check_date(value, ctx, errors):
@@ -345,6 +398,10 @@ def main():
         route["id"] = key(route["school"], route["unit"], route["route"], route["year"])
         route["tags"] = derive_tags(route.get("field"))
         route["ejuSessions"] = derive_sessions(route.get("eju"))
+        wave, hint, order = derive_apply_wave(route)
+        route["applyWave"] = wave
+        route["applyHint"] = hint
+        route["applyOrder"] = order
     for item in syllabus:
         item.setdefault("id", key(item["subject"], item["ja"], item["page"]))
 
@@ -366,7 +423,8 @@ def main():
             PRAGMA foreign_keys=ON;
             CREATE TABLE routes(id TEXT PRIMARY KEY, school TEXT, unit TEXT, route TEXT, year INTEGER,
               status TEXT, field TEXT, tags TEXT, eligibility TEXT, eju TEXT, ejuSessions TEXT, thresholds TEXT,
-              english TEXT, selection TEXT, quota TEXT, deadline TEXT, match TEXT);
+              english TEXT, selection TEXT, quota TEXT, deadline TEXT, match TEXT,
+              applyWave TEXT, applyHint TEXT, applyOrder INTEGER);
             CREATE TABLE sources(route_id TEXT REFERENCES routes, title TEXT, url TEXT, section TEXT, checked TEXT);
             CREATE TABLE events(route_id TEXT REFERENCES routes, date TEXT, type TEXT, note TEXT);
             CREATE TABLE syllabus(id TEXT PRIMARY KEY, subject TEXT, ja TEXT, zh TEXT, page TEXT, version TEXT,
