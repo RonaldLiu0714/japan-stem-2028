@@ -305,7 +305,7 @@ function budgetHtml(){
  const ls=schoolById.get(defSchool), ut=tuitionBy.get(defUni);
  if(!ls||!ut)return '';
  const total=ls.tuition.nineMonthEst+fourYear(ut);
- return '<div class="budget-box"><div class="filters"><label>東京語言學校（9 個月）<select id="budgetSchool">'+langSchools.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===defSchool?'selected':'')+'>'+esc(s.name)+'（9 個月約 '+yen(s.tuition.nineMonthEst)+'）</option>').join('')+'</select></label><label>目標國公立大學（4 年）<select id="budgetUni">'+tuition.map(t=>'<option value="'+esc(t.school)+'" '+(t.school===defUni?'selected':'')+'>'+esc(t.school)+'（年 '+yen(t.annual)+'）</option>').join('')+'</select></label></div><div id="budgetResult"><p>語校 9 個月實付估算 <b>'+yen(ls.tuition.nineMonthEst)+'</b> ＋ 大學入學金 <b>'+yen(ut.entrance)+'</b> ＋ 大學 4 年學費 <b>'+yen(ut.annual*4)+'</b> ＝ <b class="score-pill">總計 '+yen(total)+'</b></p><p class="muted">僅計校方學雜與入學金，未含東京生活費、私塾學費與獎學金減免。</p></div></div>';
+ return '<div class="budget-box"><div class="filters"><label>東京語言學校（9 個月）<select id="budgetSchool">'+langSchools.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===defSchool?'selected':'')+'>'+esc(s.name)+'（9 個月約 '+yen(s.tuition.nineMonthEst)+'）</option>').join('')+'</select></label><label>目標大學（4 年）<select id="budgetUni">'+tuition.map(t=>'<option value="'+esc(t.school)+'" '+(t.school===defUni?'selected':'')+'>'+esc(t.school)+'（年 '+yen(t.annual)+'）</option>').join('')+'</select></label></div><div id="budgetResult"><p>語校 9 個月實付估算 <b>'+yen(ls.tuition.nineMonthEst)+'</b> ＋ 大學入學金 <b>'+yen(ut.entrance)+'</b> ＋ 大學 4 年學費 <b>'+yen(ut.annual*4)+'</b> ＝ <b class="score-pill">總計 '+yen(total)+'</b></p><p class="muted">僅計校方學雜與入學金，未含東京生活費、私塾學費與獎學金減免。</p></div></div>';
 }
 function saved(){
  const rs=state.favorites.map(id=>byId.get(id)), sFavs=state.schoolFavs.map(id=>schoolById.get(id)).filter(Boolean);
@@ -412,7 +412,8 @@ const UNI_SHORT={
  '筑波大學':'筑波大','京都大學':'京大','大阪大學':'阪大',
  '東北大學':'東北大','名古屋大學':'名大','名古屋工業大學':'名工大',
  '北海道大學':'北大','九州大學':'九大','神戶大學':'神戶大',
- '廣島大學':'廣島大','岡山大學':'岡山大','金澤大學':'金澤大'
+ '廣島大學':'廣島大','岡山大學':'岡山大','金澤大學':'金澤大',
+ '慶應義塾大學':'慶應'
 };
 function shortPointName(pt){
  if(pt.kind==='lang')return LANG_SHORT[pt.raw.id]||pt.raw.name.replace(/日本語學校.*|語言學院.*/,'').trim();
@@ -659,7 +660,7 @@ async function initGoogleMap(){
  const stage=q('#gmap');if(!stage)return;
  if(location.protocol==='file:'){
   const url=mapData.config?.onlineUrl||'https://ronaldliu0714.github.io/japan-stem-2028/#map';
-  stage.innerHTML='<div class="map-fallback"><h3>請到線上版查看互動地圖</h3><p>下載的離線 HTML 沒有網址來源，Google API 金鑰安全限制會拒絕載入地圖與即時查詢。</p><p><a class="btn" target="_blank" rel="noopener" href="'+esc(url)+'">前往 GitHub Pages 線上版地圖 →</a></p><p class="muted">離線環境仍可瀏覽下方所有 12 所語校、22 個大學理工校區、私塾與車站的 Google 地圖連結。</p></div>';
+  stage.innerHTML='<div class="map-fallback"><h3>請到線上版查看互動地圖</h3><p>下載的離線 HTML 沒有網址來源，Google API 金鑰安全限制會拒絕載入地圖與即時查詢。</p><p><a class="btn" target="_blank" rel="noopener" href="'+esc(url)+'">前往 GitHub Pages 線上版地圖 →</a></p><p class="muted">離線環境仍可瀏覽下方所有 '+langSchools.length+' 所語校、'+(mapData.campuses||[]).length+' 個大學理工校區、私塾與車站的 Google 地圖連結。</p></div>';
   return;
  }
  const key=getApiKey();
@@ -703,11 +704,12 @@ async function initGoogleMap(){
 function mapDirectoryHtml(){
  const pts=allMapPoints();
  const row=pt=>'<div class="event"><b>'+esc(pt.kind==='uni'?pt.raw.school:pt.kind==='lang'?pt.raw.area:pt.sub)+'</b><div><b>'+esc(pt.title)+'</b>'+(pt.address?'<br><small>'+esc(pt.address)+'</small>':'')+'<br><small>'+esc(pt.note)+'</small><div class="actions">'+(location.protocol!=='file:'?btn('focuspoint',pt.key,'地圖定位'):'')+'<a class="btn" target="_blank" rel="noopener" href="'+gmapsLink(pt.lat,pt.lng)+'">Google 地圖</a><a class="btn" target="_blank" rel="noopener" href="'+streetViewLink(pt.lat,pt.lng)+'">街景</a></div></div></div>';
+ const langs=pts.filter(p=>p.kind==='lang'),unis=pts.filter(p=>p.kind==='uni'),jukus=pts.filter(p=>p.kind==='juku'),stShops=pts.filter(p=>p.kind==='station'||p.kind==='shopping');
  const groups=[
-  ['東京語言學校（12 所）',pts.filter(p=>p.kind==='lang')],
-  ['大學理工校區（18 校 · 22 個校區）',pts.filter(p=>p.kind==='uni')],
-  ['主流理科私塾（7 處）',pts.filter(p=>p.kind==='juku')],
-  ['重點車站與商業街（22 處）',pts.filter(p=>p.kind==='station'||p.kind==='shopping')]
+  ['東京語言學校（'+langs.length+' 所）',langs],
+  ['大學理工校區（'+schools.length+' 校 · '+unis.length+' 個校區）',unis],
+  ['主流理科私塾（'+jukus.length+' 處）',jukus],
+  ['重點車站與商業街（'+stShops.length+' 處）',stShops]
  ];
  return '<div class="map-directory">'+groups.map(([title,list],idx)=>'<details '+(idx===0?'open':'')+'><summary>'+title+'</summary>'+list.map(row).join('')+'</details>').join('')+'</div>';
 }
@@ -722,7 +724,7 @@ function mapPage(){
  const key=getApiKey(),masked=key?(key.slice(0,8)+'…'+key.slice(-4)):'未設定';
  view.innerHTML=section('東京・日本升學地圖（方案 C2）','語校、大學理工校區、主流私塾與車站由專案實測座標整理；點選語校或大學即可畫出 2 km 步行圈（約 25 分鐘），並即時向 Google 查詢周邊生活設施。')
  +'<div class="map-bar"><div class="map-group"><div class="actions">'+btn('mapregion','tokyo','東京視角',mapState.region==='tokyo')+btn('mapregion','japan','全國視角',mapState.region==='japan')+'</div><span class="map-sep" aria-hidden="true"></span><div class="actions">'+btn('mapstyle','paper','和紙手帖風',mapState.style==='paper')+btn('mapstyle','default','Google 原生',mapState.style==='default')+'</div></div>'
- +'<select id="mapFocus" aria-label="快速定位學校或校區"><option value="">快速定位語校或大學校區…</option><optgroup label="東京語言學校 (12)">'+langs.map(p=>'<option value="'+esc(p.key)+'" '+(mapState.selectedKey===p.key?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</optgroup><optgroup label="大學理工校區 (22)">'+unis.map(p=>'<option value="'+esc(p.key)+'" '+(mapState.selectedKey===p.key?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</optgroup></select></div>'
+ +'<select id="mapFocus" aria-label="快速定位學校或校區"><option value="">快速定位語校或大學校區…</option><optgroup label="東京語言學校 ('+langs.length+')">'+langs.map(p=>'<option value="'+esc(p.key)+'" '+(mapState.selectedKey===p.key?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</optgroup><optgroup label="大學理工校區 ('+unis.length+')">'+unis.map(p=>'<option value="'+esc(p.key)+'" '+(mapState.selectedKey===p.key?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</optgroup></select></div>'
  +'<div class="map-layers" role="group" aria-label="地圖圖層開關">'+MAP_LAYERS.map(([k,label,c,ch])=>'<button type="button" class="layer-btn" data-action="maplayer" data-id="'+k+'" aria-pressed="'+mapState.layers[k]+'">'+layerBadgeHtml(k,c,ch)+label+'</button>').join('')+'<span class="layer-btn"><i class="layer-dot star"></i>外框星號＋校名＝已收藏</span><span id="zoomHint"></span></div>'
  +'<div class="map-shell"><div class="map-stage"><div id="gmap"><div class="map-fallback">載入地圖中…</div></div></div><aside id="mapSide" class="map-side"></aside></div>'
  +'<details class="map-keybox"><summary>Google Maps API 金鑰設定（目前使用：'+esc(masked)+'）</summary><p>此金鑰受限於你的 GitHub Pages 網域；如要在本機測試或更換金鑰，可在此暫時覆寫（僅存於此瀏覽器）。</p><div class="map-keyrow"><input id="gmapKeyInput" type="text" placeholder="輸入自訂 Google Maps API Key" value=""><button type="button" data-action="savekey">套用並重載地圖</button><button type="button" data-action="resetkey">恢復預設金鑰</button></div></details>'
