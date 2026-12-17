@@ -94,10 +94,10 @@ function exportIcs() {
 }
 function eventRow(e, index) {
  const refs = e.routeIds.map(id => byId.get(id));
- const links = refs.map(r => btn('detail',r.id,r.unit+'・'+r.route)).join('');
+ const links = refs.map(r => btn('detail',r.id,r.unit+'・'+r.route,false,'btn-sm')).join('');
  const origin = e.mode === 'estimate' ? '<p class="meta">依 '+e.year+' 入學推估 · 原日程 '+e.original+'，以下為往年條件</p>' : '';
- return '<article id="event-'+index+'" class="event"><div><b>'+e.date+'</b><br>'+badge(e.mode,calendarLabels[e.mode])+'</div><div><b>'+esc(e.school)+'　'+esc(e.type)+'</b>'+origin+'<p>'+esc(e.note)+'</p>'+
-  (refs.length ? '<details class="references"><summary>適用途徑（'+refs.length+'）</summary>'+links+'</details>' : link(e.url,'官方日程'))+'</div></article>';
+ return '<article id="event-'+index+'" class="event"><div class="event-date"><b>'+e.date+'</b>'+badge(e.mode,calendarLabels[e.mode])+'</div><div><b>'+esc(e.school)+'　'+esc(e.type)+'</b>'+origin+'<p>'+esc(e.note)+'</p>'+
+  (refs.length ? '<details class="references"><summary>適用途徑（'+refs.length+'）</summary><div class="actions">'+links+'</div></details>' : link(e.url,'官方日程'))+'</div></article>';
 }
 function timeline(items) {
  const months = [...new Set(items.map(e=>e.date.slice(0,7)))];
@@ -124,20 +124,21 @@ function conflicts(items) {
   pairs.add(a.date+' '+a.school+'、'+b.school+(gap?' 相隔一天':' 同日'));
  }
  const note = mode==='estimate'?'推估時段可能重疊，須等正式日程確認。':'僅比對目前篩選內的校別考試。';
- return '<details><summary>'+calendarLabels[mode]+' · 同日或相鄰考試（'+pairs.size+'）</summary><p>'+note+'</p>'+
-  [...pairs].map(pair=>'<p>'+esc(pair)+'</p>').join('')+'<p>送件、繳費與入學手續請另按事件類型篩選。</p></details>';
+ return '<details><summary>'+calendarLabels[mode]+' · 同日或相鄰考試（'+pairs.size+'）</summary><p class="muted">'+note+'</p>'+
+  (pairs.size ? '<div class="conflict-list">'+[...pairs].map(pair=>'<p>'+esc(pair)+'</p>').join('')+'</div>' : '<p class="muted">目前篩選範圍內無同日或相鄰考試。</p>')+
+  '<p class="muted">送件、繳費與入學手續請另按事件類型篩選。</p></details>';
 }
 function schedule() {
  const base = selectEvents(events,mode);
- view.innerHTML = section('日程與時間軸','日本時間（JST） · 每次只顯示及匯出一種日期。')+
-  '<div class="actions">'+Object.entries(calendarLabels).map(([k,label])=>btn('mode',k,label,k===mode)).join('')+'</div>'+
+ const modeSwitcher = '<div class="seg" role="group" aria-label="日程模式">'+Object.entries(calendarLabels).map(([k,label])=>btn('mode',k,label,k===mode)).join('')+'</div>';
+ view.innerHTML = section('日程與時間軸','日本時間（JST） · 每次只顯示及匯出一種日期。',modeSwitcher)+
   '<p class="note">'+({official:'收錄已確認的全國考試與校別日期。各校是否採認該場 EJU，請查對應年度要項。',
   notice:'校方公告的預定日期可能調整。尚未列日期的預告可在院校總覽查看。',
   estimate:'按原入學年度平移至 2028 學年，日期僅供規劃。已知停招或已有正式日程的途徑不作推估。',
   history:'顯示當年原始日期，供回查往年流程。'})[mode]+'</p>'+
-  '<div class="filters">'+sel('month','全部月份',base.map(e=>e.date.slice(0,7)))+sel('eventtype','全部事件',base.map(e=>e.type))+
+  '<div class="filter-panel"><div class="filters">'+sel('month','全部月份',base.map(e=>e.date.slice(0,7)))+sel('eventtype','全部事件',base.map(e=>e.type))+
   '<label><input type="checkbox" id="favoritesOnly" '+(favoritesOnly?'checked':'')+'> 僅收藏途徑及全國考試</label></div>'+
-  '<details><summary>篩選院校與檢查併願</summary><div class="school-pick">'+schools.map(s=>'<label><input type="checkbox" data-school="'+esc(s)+'" '+(scheduleSchools.has(s)?'checked':'')+'>'+esc(s)+'</label>').join('')+'</div></details><div id="cal"></div>';
+  '<details class="adv-filter"><summary>篩選院校與檢查併願'+(scheduleSchools.size?'（已選 '+scheduleSchools.size+' 校）':'')+'</summary><div class="school-pick">'+schools.map(s=>'<label><input type="checkbox" data-school="'+esc(s)+'" '+(scheduleSchools.has(s)?'checked':'')+'>'+esc(s)+'</label>').join('')+'</div></details></div><div id="cal"></div>';
  function refresh() {
   favoritesOnly = q('#favoritesOnly').checked;
   const ids = favoritesOnly ? new Set(state.favorites) : null;
@@ -145,13 +146,17 @@ function schedule() {
    (!q('#eventtype').value || e.type===q('#eventtype').value));
   const count = visibleEvents.filter(e=>e.routeIds.length).length;
   q('#cal').innerHTML = '<div class="bar"><h3>校別 '+count+' 項 · 全國 '+(visibleEvents.length-count)+' 項</h3>'+
-   (visibleEvents.length?btn('ics','','匯出'+calendarLabels[mode]+' .ics'):'')+'</div>'+
-   (!count?'<p>目前選項下尚無校別日程。'+(mode==='official'?'2028 校別出願期限請待正式公告。':'')+'</p>':'')+
-   timeline(visibleEvents)+conflicts(visibleEvents)+visibleEvents.map(eventRow).join('');
+   (visibleEvents.length?btn('ics','','匯出'+calendarLabels[mode]+' .ics',false,'btn-soft btn-sm'):'')+'</div>'+
+   (!count?'<p class="muted">目前選項下尚無校別日程。'+(mode==='official'?'2028 校別出願期限請待正式公告，可切換至「往年推估」參考規劃。':'')+'</p>':'')+
+   timeline(visibleEvents)+conflicts(visibleEvents)+'<div class="event-list">'+visibleEvents.map(eventRow).join('')+'</div>';
  }
  view.oninput = e=>{
   const school = e.target.dataset.school;
-  if (school) e.target.checked ? scheduleSchools.add(school) : scheduleSchools.delete(school);
+  if (school) {
+   e.target.checked ? scheduleSchools.add(school) : scheduleSchools.delete(school);
+   const sum = q('.adv-filter > summary');
+   if (sum) sum.textContent = '篩選院校與檢查併願'+(scheduleSchools.size?'（已選 '+scheduleSchools.size+' 校）':'');
+  }
   refresh();
  };
  refresh();
