@@ -25,7 +25,8 @@
     "type": "成績公布",
     "note": "第1回 EJU 預定公布成績",
     "url": "https://www.jasso.go.jp/ryugaku/eju/about/eju_guide/2027.html",
-    "school": "JASSO・EJU"
+    "school": "JASSO・EJU",
+    "certainty": "notice"
   },
   {
     "date": "2027-07-12",
@@ -53,7 +54,8 @@
     "type": "成績公布",
     "note": "第2回 EJU 預定公布成績",
     "url": "https://www.jasso.go.jp/ryugaku/eju/about/eju_guide/2027.html",
-    "school": "JASSO・EJU"
+    "school": "JASSO・EJU",
+    "certainty": "notice"
   },
   {
     "date": "2028-01-15",
