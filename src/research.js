@@ -28,7 +28,7 @@ function statsPage() {
   q('#resultsTable').innerHTML='<p>'+selected.length+' 筆年度統計</p>'+[...groups].map(([label,group])=>{
    const rows=group.sort((a,b)=>b.year-a.year);
    return '<article class="panel"><h3>'+esc(label)+'</h3><div class="scroll"><table class="mini numbers"><thead><tr><th>入學年度</th><th>志願者</th><th>受驗者</th><th>合格者</th><th>依據</th></tr></thead><tbody>'+
-    rows.map(x=>'<tr><td>'+x.year+'</td><td>'+x.applicants+'</td><td>'+(x.examinees??'—')+'</td><td>'+x.admitted+'</td><td>'+link(x.url,'原表')+'</td></tr>').join('')+
+    rows.map(x=>'<tr><td>'+x.year+'</td><td>'+(x.applicants??'—')+'</td><td>'+(x.examinees??'—')+'</td><td>'+(x.admitted??'—')+'</td><td>'+link(x.url,'原表')+'</td></tr>').join('')+
     '</tbody></table></div><small>'+esc([...new Set(rows.map(x=>x.section))].join(' '))+' 查核於 '+rows[0].checked+'</small></article>';
   }).join('');
  }

@@ -755,6 +755,54 @@
       "url": "https://www.hokudai.ac.jp/admission/R7shigansha_goukakusha.pdf#page=7",
       "section": "第 7 頁，受驗者為第二次選考到考人數。",
       "checked": "2026-12-17"
+    },
+    {
+      "school": "千葉大學",
+      "route": "私費外国人留学生選抜",
+      "unit": "情報・データサイエンス学部 情報・データサイエンス学科",
+      "year": 2026,
+      "applicants": null,
+      "examinees": 10,
+      "admitted": 2,
+      "url": "https://informatics.chiba-u.jp/admission/files/r9_shihi_guide.pdf#page=2",
+      "section": "要項目錄頁附錄。2026 年度受驗及合格合計，該表未列志願人數。",
+      "checked": "2026-12-17"
+    },
+    {
+      "school": "北海道大學",
+      "unit": "工学部 応用理工系学科",
+      "route": "私費外国人留学生（学部）入試",
+      "year": 2027,
+      "applicants": 7,
+      "examinees": null,
+      "admitted": null,
+      "url": "https://www.hokudai.ac.jp/admission/R9_shihi_shigansha.pdf",
+      "section": "官方志願人數表，依各學科加總所屬課程。此表僅列志願者。",
+      "checked": "2026-12-17"
+    },
+    {
+      "school": "北海道大學",
+      "unit": "工学部 情報エレクトロニクス学科",
+      "route": "私費外国人留学生（学部）入試",
+      "year": 2027,
+      "applicants": 20,
+      "examinees": null,
+      "admitted": null,
+      "url": "https://www.hokudai.ac.jp/admission/R9_shihi_shigansha.pdf",
+      "section": "官方志願人數表，依各學科加總所屬課程。此表僅列志願者。",
+      "checked": "2026-12-17"
+    },
+    {
+      "school": "北海道大學",
+      "unit": "工学部 機械知能工学科",
+      "route": "私費外国人留学生（学部）入試",
+      "year": 2027,
+      "applicants": 1,
+      "examinees": null,
+      "admitted": null,
+      "url": "https://www.hokudai.ac.jp/admission/R9_shihi_shigansha.pdf",
+      "section": "官方志願人數表，依各學科加總所屬課程。此表僅列志願者。",
+      "checked": "2026-12-17"
     }
   ],
   "guides": [
@@ -783,7 +831,9 @@
         "一般海外高中學歷準備三年成績證明",
         "畢業或預計畢業證明",
         "按國際學歷另備資格證書及考試成績",
-        "核對英語機構直送及送分證明"
+        "核對英語機構直送及送分證明",
+        "於網路系統建立志願票並上傳照片",
+        "填寫日本國內收件地址及可聯絡的收件人"
       ],
       "url": "https://www.u-tokyo.ac.jp/content/400291798.pdf",
       "section": "第 9–10 頁・成績及畢業證明",
@@ -809,11 +859,14 @@
       "school": "東京科學大學",
       "route": "私費外国人留学生特別選抜（理工学系）",
       "year": 2027,
-      "screening": "確認國籍、永住資格與海外學歷。中國、越南高中畢業者須另核學歷認證直送。個案預審期限待確認。",
+      "screening": "確認國籍、永住資格與海外學歷。中國、越南高中畢業者須另核學歷認證直送。個案預審期限待確認。 學歷認證若適用，校方須於出願期間確認收到。",
       "documents": [
         "完成網路登錄並準備郵寄書類",
         "使用校方角 2 封筒宛名票",
-        "核對畢業資格證明與適用的學歷認證",
+        "依要項準備高中畢業及成績證明",
+        "中國高中畢業者安排 CHSI 英文學歷認證在出願期間由機構直接寄送電子郵件",
+        "越南高中畢業者安排 VN-NARIC 英文認證在出願期間由機構直送",
+        "曾在日本就讀日語教育機構者，另附出席與成績證明正本",
         "選交英語成績者核對報告上傳或直送方式"
       ],
       "url": "https://admissions.isct.ac.jp/ja/013/undergraduate/entrance-examination/se-international",
@@ -957,6 +1010,52 @@
         "辦理入學手續時按規定寄送正本"
       ],
       "url": "https://www.waseda.jp/inst/admission/assets/uploads/2026/02/01_2027_gaikokugakusei_nyushiyoukou.pdf",
+      "checked": "2026-12-17"
+    },
+    {
+      "school": "千葉大學",
+      "route": "私費外国人留学生選抜",
+      "year": 2027,
+      "url": "https://informatics.chiba-u.jp/admission/files/r9_shihi_guide.pdf",
+      "section": "印刷頁 4–10",
+      "screening": "僅出願資格 (2) ⑦ 要辦個別審查。2026 年 8 月 3 日至 7 日，審查申請書、成績與修了證明、課程資料及回郵信封必着。",
+      "documents": [
+        "下載志願票，以 A4 彩色列印",
+        "依學歷類型提交成績證明及修了（含預定）證明正本，日英以外文件附日譯",
+        "提交 2026 年 6 月 EJU 受驗票影本",
+        "依要項提交 TOEFL 或 TOEIC L&R 成績，選用 TOEFL 直送者一併郵寄指定列印本",
+        "準備履歷書，依居住地附住民票或護照影本"
+      ],
+      "checked": "2026-12-17"
+    },
+    {
+      "school": "神戶大學",
+      "route": "私費外国人（留）学生特別選抜",
+      "year": 2027,
+      "url": "https://www.eng.kobe-u.ac.jp/wp-content/uploads/2026/12/gaikokujintokubetuyoukou_2027.pdf",
+      "section": "第 1–2 頁。系統情報學部的表單和收件窗口見該途徑自己的要項。",
+      "screening": "兩學部的同等學力認定申請均須在 2027 年 1 月 4 日前寄達各自窗口。一般學歷按所報學部正式出願期間送達。",
+      "documents": [
+        "向報考學部索取指定紙本願書、履歷書與整理票",
+        "準備日語或英語的高中畢業及成績證明，特殊學歷核對相關資格證明",
+        "附 2026 年度 EJU 成績通知及護照影本，在日者另附指定住民票",
+        "準備照片、宛名貼紙、回郵信封並依要項繳交檢定費"
+      ],
+      "checked": "2026-12-17"
+    },
+    {
+      "school": "橫濱國立大學",
+      "route": "YGEP-N1（渡日入試）",
+      "year": 2027,
+      "url": "https://www.ynu.ac.jp/exam/faculty/essential/pdf/2027_rikou_YGEPN1_tonichi.pdf",
+      "section": "印刷頁 5–13 及送付內訳書",
+      "screening": "按基礎資格類別準備證明。正式送件為 2027 年 1 月 18 至 22 日，適用個別情形先向理工學部確認。",
+      "documents": [
+        "按指定 A4 白紙單面彩色列印志願票、照片票、送付內訳與宛名標籤",
+        "提交畢業或修了（含預定）證明及成績證明，非日文或英文的證明附認證翻譯",
+        "按要項備齊 EJU 證明與檢定料收納證明",
+        "TOEFL iBT 或 IELTS Academic 依規定安排機構直送，採 TOEIC L&R 者核對指定成績證明"
+      ],
       "checked": "2026-12-17"
     }
   ]

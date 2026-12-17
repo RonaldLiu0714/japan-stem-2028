@@ -116,12 +116,12 @@
         "west": 16
       },
       "tuition": {
-        "firstYear": 1035000,
-        "nineMonthEst": 860000,
-        "entrance": 88000,
+        "firstYear": 1065000,
+        "nineMonthEst": 833750,
+        "entrance": 100000,
         "semiAnnual": true,
         "refundRule": "可於入學前協商半年繳；順利升學提前退學通常可退未就讀學期學費（多須扣除約 20% 手續費並於期限內申請，以當期切結書為準）。",
-        "note": "2026–2027 東京校區長期升學首年約 101.5–111.5 萬日圓（依校區／課程微調）。"
+        "note": "2027–2028 年度高田馬場升學校區長期課程首年 1,065,000 日圓，含選考費 40,000 日圓與入學金 100,000 日圓。九個月以一次性費用加其餘費用的四分之三估算，請核對實付與退費條款。"
       },
       "scholarships": "JASSO 學習獎勵費推薦名額、ISI 校內獎學金（成績優秀／全勤）、民間財團獎學金推薦。",
       "management": {
@@ -142,7 +142,8 @@
       },
       "ratings": { "juku": 5, "env": 3, "intl": 5, "cost9m": 3, "flex": 4, "eju": 4 },
       "sources": [
-        { "title": "ISI 日本語學校官網", "url": "https://www.isi-education.com/", "checked": "2026-11-30" }
+        { "title": "ISI 日本語學校官網", "url": "https://www.isi-education.com/", "checked": "2026-11-30" },
+        { "title": "ISI 長期課程 2027–2028 官方費用表", "url": "https://www.isi-education.com/course/tuition-fee/", "checked": "2026-12-17" }
       ]
     },
     {
@@ -381,7 +382,7 @@
         "entrance": 100000,
         "semiAnnual": true,
         "refundRule": "支援分期繳納，7 月生（1 年 9 個月課程）入學時常先繳前 9 個月學費，完美貼合 2028/04 升學節奏。",
-        "note": "1 年 9 個月課程總計約 130–140 萬日圓；入學檢定料 2 萬、入學金 10 萬（2026/2027 配合認定法微調以官網為準）。"
+        "note": "1 年 9 個月課程總計約 130–140 萬日圓；入學檢定料 2 萬、入學金 10 萬（2026/2027 配合認定法微調以官網為準）。 2027 年 7 月期要項已上架，官網列申請期間為 2026-12-10 至 2027-02-10。"
       },
       "scholarships": "JASSO 學習獎勵費推薦、ABK 財團與協會體系獎學金、全勤獎。",
       "management": {
@@ -402,7 +403,8 @@
       },
       "ratings": { "juku": 3, "env": 5, "intl": 4, "cost9m": 5, "flex": 3, "eju": 4 },
       "sources": [
-        { "title": "ABK 學館日本語學校官網", "url": "https://www.abk.ac.jp/", "checked": "2026-11-30" }
+        { "title": "ABK 學館日本語學校官網", "url": "https://www.abk.ac.jp/", "checked": "2026-11-30" },
+        { "title": "ABK 2027 年 7 月期募集要項", "url": "https://www.abk.ac.jp/%E6%97%A5%E6%9C%AC%E8%AA%9E/%E5%87%BA%E9%A1%98/%E5%8B%9F%E9%9B%86%E8%A6%81%E9%A0%85/", "checked": "2026-12-17" }
       ]
     },
     {
@@ -532,12 +534,12 @@
         "west": 42
       },
       "tuition": {
-        "firstYear": 1095000,
-        "nineMonthEst": 960000,
-        "entrance": 150000,
+        "firstYear": 1210000,
+        "nineMonthEst": 965000,
+        "entrance": 200000,
         "semiAnnual": false,
-        "refundRule": "入學金 15 萬日圓（較高），1 年課程 109.5 萬（820 時限）；退費須依學期節點與官方要項確認。",
-        "note": "2026–2027 參考：1 年 109.5 萬、1.5 年 155.25 萬、2 年 201 萬日圓（總課時多、單價偏高）。"
+        "refundRule": "退費依當期要項及退學時點確認。校方公布的 2027 年 4 月方案仍標示認定申請中。",
+        "note": "2027 年 4 月起進學課程公布額為 1 年 121 萬、1.5 年 170 萬、2 年 219 萬日圓。EJU 加選科目另計。九個月按入學與選考費加其餘費用的四分之三估算，須向校方確認實付。"
       },
       "scholarships": "JASSO 學習獎勵費推薦、長沼紀念獎學金等校內獎助、學生月票優惠。",
       "management": {
@@ -547,9 +549,9 @@
       "teaching": "獨創「長沼法」直接教學法，聽說讀寫與口語自然度屬日本語言學校天花板，學術底蘊深厚。",
       "ejuSupport": {
         "hasEju": true,
-        "hasScience": false,
+        "hasScience": true,
         "hasInterview": true,
-        "note": "有系統性大學／大學院升學輔導、EJU 日語與小論文指導；數物化仍須靠自學或私塾。"
+        "note": "2027 年 4 月起不再招收含基礎科目費的準備教育課程。校方公布數學、物理、化學及綜合科目另修，每科 52,000 日圓（4～11 月）；方案仍標示認定申請中。"
       },
       "reputation": {
         "pros": "1948 年名門口碑無敵、歐美同學比例極高、日語口語與綜合實力練得最道地。",
@@ -558,7 +560,8 @@
       },
       "ratings": { "juku": 3, "env": 4, "intl": 5, "cost9m": 1, "flex": 2, "eju": 4 },
       "sources": [
-        { "title": "長沼學校（東京日本語學校）官網", "url": "https://www.naganuma-school.ac.jp/", "checked": "2026-11-30" }
+        { "title": "長沼學校（東京日本語學校）官網", "url": "https://www.naganuma-school.ac.jp/", "checked": "2026-11-30" },
+        { "title": "長沼スクール 2027年度課程及學費", "url": "https://www.naganuma-school.ac.jp/jp/courses/fees.html", "checked": "2026-12-17" }
       ]
     },
     {
