@@ -1,0 +1,3 @@
+# Build outputs: collapse in GitHub diffs / exclude from language stats.
+dist/index.html linguist-generated=true
+data/admissions.sqlite binary linguist-generated=true

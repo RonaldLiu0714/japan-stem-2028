@@ -25,6 +25,9 @@ const tuitionBy=new Map(tuition.map(t=>[t.school,t]));
 const schoolById=new Map(langSchools.map(s=>[s.id,s]));
 const areaByName=new Map(areas.map(a=>[a.name,a]));
 const isClosed=r=>r.match==='停招'||r.match==='不適用';
+// 搜尋只比對人看得到的文字欄位，避免輸入「http」「school」之類字串時誤中網址、ID 或欄位名。
+const SEARCH_KEYS=['school','unit','route','year','status','field','eligibility','eju','english','selection','quota','deadline','match','applyWave'];
+const searchText=new Map(routes.map(r=>[r.id,SEARCH_KEYS.map(k=>r[k]??'').concat(r.tags||[],(r.sources||[]).map(s=>s.title)).join(' ').toLowerCase()]));
 const closed2028=new Map();
 routes.filter(r=>r.year===2028&&isClosed(r)).forEach(r=>closed2028.set(r.school,[...(closed2028.get(r.school)||[]),r]));
 const q=s=>document.querySelector(s);
@@ -163,7 +166,7 @@ function indexPage(){
    &&(!selTags.size||(r.tags||[]).some(t=>selTags.has(t)))
    &&(!ses||(ses==='含 11 月場'?r.ejuSessions.includes('11月'):ses==='僅標明 6 月'?r.ejuSessions.includes('6月')&&!r.ejuSessions.includes('11月'):!r.ejuSessions.length))
    &&(!pass||judge(r)?.ok)
-   &&JSON.stringify(r).toLowerCase().includes(kw)&&['field','eju','english','selection'].every(k=>String(r[k]).toLowerCase().includes(q('#'+k).value.trim().toLowerCase())));
+   &&searchText.get(r.id).includes(kw)&&['field','eju','english','selection'].every(k=>String(r[k]).toLowerCase().includes(q('#'+k).value.trim().toLowerCase())));
   if(srt==='依出願時間（早→晚）')rs=[...rs].sort((a,b)=>(a.applyOrder??99)-(b.applyOrder??99));
   else if(srt==='依年學費（低→高）')rs=[...rs].sort((a,b)=>(tuitionBy.get(a.school)?.annual??9e9)-(tuitionBy.get(b.school)?.annual??9e9));
   q('#result').innerHTML='<div class="bar"><p class="muted">顯示 <b>'+rs.length+'</b> 條途徑'+(pass&&!hasScores()?'（尚未於「我的備考」輸入分數）':'')+'</p>'+btn('goto','details','查看比較（'+comp.length+'）',false,comp.length?'btn-primary btn-sm':'btn-sm')+'</div>'
@@ -178,7 +181,7 @@ function details(){view.innerHTML=section('各校入試詳表','點擊院校展�
 /*research*/
 function eju(){
  const subjects=[...new Set(syllabus.map(i=>i.subject))];
- view.innerHTML=section('EJU 考綱','日本語 125 分鐘，讀解與聽解・聽讀解合計 0–400 分，記述另計 0–50 分。數學 80 分鐘，理科兩科合計 80 分鐘，各計 0–200 分。理科三選二，與綜合科目不能併選。試題日語或英語依校方指定，日本語科限日語。 '+link(calendar[0].url,'JASSO 實施要項'))
+ view.innerHTML=section('EJU 考綱','日本語 125 分鐘，讀解與聽解・聽讀解合計 0–400 分，記述另計 0–50 分。數學 80 分鐘，理科兩科合計 80 分鐘，各計 0–200 分。理科三選二，與綜合科目不能併選。試題日語或英語依校方指定，日本語科限日語。 '+link((calendar.find(e=>e.school==='JASSO・EJU')||calendar[0])?.url,'JASSO 實施要項'))
  +'<div class="seg" role="group" aria-label="考綱科目">'+subjects.map(s=>{const all=syllabus.filter(i=>i.subject===s),m=all.filter(i=>state.syl[i.id]===2).length;return btn('subject',s,s+'（'+m+'/'+all.length+'）',subject===s)}).join('')+'</div>'
  +'<div class="filter-panel" style="margin-top:12px"><div class="filters"><input type="search" id="keyword" aria-label="搜尋考綱" placeholder="輸入日文或中文細目"><select id="level" aria-label="掌握程度"><option value="">全部程度</option>'+LEVELS.map((l,i)=>'<option value="'+i+'">只看'+l+'</option>').join('')+'</select><label><input type="checkbox" id="changed"> 只看已核改版</label></div></div><div id="sylSummary"></div><div id="checklist"></div>';
  const lv=i=>state.syl[i.id]||0;
@@ -333,7 +336,7 @@ function saved(){
  +'<div class="panel"><h3 style="margin-top:0">四年學費估算</h3>'+tuitionTable(rs)+'</div>'
  +'<div style="margin-top:20px">'+section('依研究方向探索','以下依不同院校已收錄的專業方向列出探索起點。申請前請核對各卡片的年度、出願批次與選科條件。')+'<div class="grid">'+['早稻田大學','慶應義塾大學','東京科學大學','東京大學','東北大學','廣島大學'].map(s=>(routes.find(r=>r.school===s&&r.year===2028&&r.match==='科目吻合')||routes.find(r=>r.school===s&&r.match==='科目吻合'))).filter(Boolean).map(card).join('')+'</div></div>';
  view.oninput=e=>{const k=e.target.dataset.score;if(!k)return;const v=e.target.value,max=+e.target.max;if(v==='')delete state.scores[k];else{const n=Number(v);if(Number.isFinite(n)&&n>=0&&n<=max)state.scores[k]=n;else return}persist();q('#scoreSummary').innerHTML=scoreSummary()};
- q('#restore').onchange=async e=>{try{const v=validState(JSON.parse(await e.target.files[0].text()));state.favorites=[...new Set([...state.favorites,...v.favorites])];state.papers=[...new Set([...state.papers,...v.papers])];state.schoolFavs=[...new Set([...state.schoolFavs,...v.schoolFavs])];for(const [id,lv] of Object.entries(v.syl))state.syl[id]=Math.max(state.syl[id]||0,lv);Object.assign(state.tiers,v.tiers);Object.assign(state.notes,v.notes);Object.assign(state.schoolNotes,v.schoolNotes);if(!hasScores())state.scores=v.scores;if(!state.budgetPick.school&&v.budgetPick.school)state.budgetPick.school=v.budgetPick.school;if(!state.budgetPick.uni&&v.budgetPick.uni)state.budgetPick.uni=v.budgetPick.uni;if(JSON.stringify(state.schoolWeights)===JSON.stringify(DEFAULT_WEIGHTS))state.schoolWeights=v.schoolWeights;persist();renderNav();saved();notice('已合併收藏、志願、筆記、語校與考綱進度')}catch{notice('無法讀取此備份，請檢查格式。')}};
+ q('#restore').onchange=async e=>{try{const v=validState(JSON.parse(await e.target.files[0].text()));state.favorites=[...new Set([...state.favorites,...v.favorites])];state.papers=[...new Set([...state.papers,...v.papers])];state.schoolFavs=[...new Set([...state.schoolFavs,...v.schoolFavs])];for(const [id,lv] of Object.entries(v.syl))state.syl[id]=Math.max(state.syl[id]||0,lv);Object.assign(state.tiers,v.tiers);Object.assign(state.notes,v.notes);Object.assign(state.schoolNotes,v.schoolNotes);if(!hasScores())state.scores=v.scores;if(!state.budgetPick.school&&v.budgetPick.school)state.budgetPick.school=v.budgetPick.school;if(!state.budgetPick.uni&&v.budgetPick.uni)state.budgetPick.uni=v.budgetPick.uni;if(JSON.stringify(state.schoolWeights)===JSON.stringify(DEFAULT_WEIGHTS))state.schoolWeights=v.schoolWeights;persist();renderNav();saved();notice('已合併收藏、志願、筆記、語校與考綱進度')}catch{notice('無法讀取此備份，請檢查格式。')}finally{e.target.value=''}};
 }
 function sources(){view.innerHTML=section('待追蹤與官方來源','最近增補於 /*CHECKED_ZH*/，各項查證日見原始紀錄。建議每季複查入試變更預告，2027 年夏季起每月複查募集要項，報名前再確認正式期限。')+'<p class="note">資格自查：國籍、在留資格、是否就讀過日本學校、海外學制及畢業年月。未滿十二年學制須核對指定課程或個別資格審查。 '+link('https://www.mext.go.jp/a_menu/koutou/shikaku/20260525-mxt_daigakuc01-0000_1.pdf','文部科学省・大学入学資格ガイド')+'</p>'+schools.map(s=>{const rs=routes.filter(r=>r.school===s),t=tuitionBy.get(s);return '<details class="school-acc"><summary><span>'+esc(s)+'</span><span class="acc-meta">'+rs.length+' 條紀錄</span></summary><p class="muted">追蹤令和10年度募集要項、EJU 採認場次、新版 TOEFL 與文件必着日。</p><div style="line-height:1.9">'+[...new Set(rs.flatMap(r=>r.sources.map(source)))].join('<br>')+'</div>'+(t?'<p style="margin-top:10px"><b>學費</b>　'+tuitionText(s)+'</p>':'')+'</details>'}).join('')}
 

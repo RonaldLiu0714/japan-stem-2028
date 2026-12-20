@@ -81,7 +81,7 @@ def derive_apply_wave(route):
     first = min(dates)
     month = first.month
     hint = f"{route['year']} 入學・{month} 月有出願或送件日程"
-    if month in (1, 2) and "一般選抜" in route["route"] and "共通" in route["eju"]:
+    if month in (1, 2) and "一般選抜" in route["route"] and "共通" in (route.get("eju") or ""):
         return "第4批：1月底–2月（共通テスト後）", hint, 40
     if 6 <= month <= 9:
         return "第1批：6–9月（夏秋早鳥）", hint, month
@@ -93,23 +93,35 @@ def derive_apply_wave(route):
 
 
 def validate_research(research, routes):
+    """Check research.json; report every problem at once with a readable location."""
+    errors = []
     keys = {(r["school"], r["route"]) for r in routes}
     seen = set()
     for group in ("stats", "guides"):
-        for row in research[group]:
-            pair = row["school"], row["route"]
-            identity = (group, *pair, row.get("unit"), row["year"])
-            if identity in seen or pair not in keys or not URL_RE.fullmatch(row["url"]) or not row["section"]:
-                raise ValueError(identity)
+        for i, row in enumerate(research.get(group) or []):
+            pair = row.get("school"), row.get("route")
+            identity = (group, *pair, row.get("unit"), row.get("year"))
+            ctx = f"research.{group}[{i}] ({pair[0]} / {pair[1]} / {row.get('unit') or '-'} / {row.get('year')})"
+            if identity in seen:
+                errors.append(f"{ctx}: duplicate record")
             seen.add(identity)
-            date.fromisoformat(row["checked"])
+            if pair not in keys:
+                errors.append(f"{ctx}: no matching school + route in admissions.json")
+            if not isinstance(row.get("year"), int):
+                errors.append(f"{ctx}: year must be an int")
+            check_url(row.get("url"), ctx, errors)
+            if not row.get("section"):
+                errors.append(f"{ctx}: missing section")
+            check_date(row.get("checked"), ctx, errors)
             if group == "stats":
                 for col in ("applicants", "examinees", "admitted"):
-                    n = row[col]
+                    n = row.get(col)
                     if n is not None and (type(n) is not int or n < 0):
-                        raise ValueError((identity, col))
-            elif not row["screening"] or not row["documents"]:
-                raise ValueError(identity)
+                        errors.append(f"{ctx}: {col} must be a non-negative int or null")
+            elif not row.get("screening") or not row.get("documents"):
+                errors.append(f"{ctx}: missing screening or documents")
+    if errors:
+        raise SystemExit("Validation failed (research.json):\n  - " + "\n  - ".join(errors))
 
 
 def check_date(value, ctx, errors):

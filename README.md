@@ -16,8 +16,11 @@ WHERE year = 2028 ORDER BY school, unit;
 ## 更新
 
 1. 核對官方要項與適用範圍，在 JSON 更新對應欄位、來源章節與查證日。新年度新增紀錄，保留舊年度。
-2. 在專案根目錄執行 `python3 build.py` 產出 HTML 與 SQLite。建置僅需 Python 3 標準函式庫。
-3. 一併提交 JSON、SQLite 和 HTML。查證日位於頁面範本和來源紀錄中。
+2. 在專案根目錄執行 `python3 build.py` 產出 HTML 與 SQLite。建置僅需 Python 3.9+ 標準函式庫；只想檢查資料可執行 `python3 build.py --check`。
+3. 執行 `node tests/calendar.cjs`（Node 18+）檢查日程與匯出。
+4. 一併提交 JSON、SQLite 和 HTML。查證日位於頁面範本和來源紀錄中。CI 會重新建置並比對 `dist/index.html`，忘記重建時檢查會失敗。
+
+互動地圖需要網址來源（Google API 金鑰限制網域），雙擊開啟的離線 HTML 不會載入地圖。本機預覽可執行 `python3 -m http.server -d dist 8000` 後開啟 http://localhost:8000/#map，並在地圖頁「API 金鑰設定」暫時填入允許 localhost 的金鑰。
 
 招生變更公告可能僅適用個別學科或選拔方式。各校出願時間跨度極大（前一年 6 月早鳥至翌年 1–2 月冬季主力），「科目吻合」指當年度的備考科目組合，個人出願資格、事前審查期限、考試分數及文件期限仍需逐項核對。尚待確認欄位依各校正式要項補錄。
 
