@@ -1,6 +1,12 @@
 // Local map notebook. No user data enters the embedded admissions dataset.
 const ATLAS_KEY='jp-stem-2028.atlas.v1', roles=['住所','語校','私塾','考場','其他'];
-const atlas={mode:'探索',radius:2000,compare:[],pick:null,clusters:[],lines:[],group:'',filter:'',panel:'browse'};
+const atlas={mode:'探索',radius:2000,compare:[],pick:null,clusters:[],lines:[],group:'',filter:'',panel:'browse',travel:'TRANSIT',kmlGroup:'type',importMode:'merge'};
+const KML_MAX_FOLDERS=10, KML_TYPE_ORDER=['住所','語校','私塾','大學校區','考場','車站・生活圈','其他'];
+const KML_STYLES={home:'https://maps.google.com/mapfiles/kml/paddle/blu-circle.png',lang:'https://maps.google.com/mapfiles/kml/paddle/grn-circle.png',juku:'https://maps.google.com/mapfiles/kml/paddle/ylw-circle.png',uni:'https://maps.google.com/mapfiles/kml/paddle/purple-circle.png',exam:'https://maps.google.com/mapfiles/kml/paddle/red-circle.png',life:'https://maps.google.com/mapfiles/kml/paddle/ltblu-circle.png',other:'https://maps.google.com/mapfiles/kml/paddle/wht-circle.png'};
+const xmlEsc=v=>String(v??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const xmlUnesc=s=>String(s||'').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(_,d)=>String.fromCodePoint(parseInt(d,10))).replace(/&(amp|lt|gt|quot|apos);/g,(_,e)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"}[e]));
+const newMineKey=()=>'mine:'+(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));
+const normTitle=s=>String(s||'').replace(/^★\s*/,'').trim().toLowerCase();
 const modes={探索:'lang uni juku station shopping area mine nearby',升學:'uni station mine',備考:'lang juku station mine nearby',居住:'area dorm shopping station mine nearby',通勤:'lang uni juku station mine',赴考:'exam station mine nearby',收藏:'lang uni juku station shopping area mine exam dorm'};
 let nearRequest=0;
 const located=p=>Number.isFinite(p?.lat)&&Number.isFinite(p?.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180;
@@ -134,17 +140,192 @@ function mapPage(){
  };
  changeMode(atlas.mode);initGoogleMap();
 }
+function quickNavHtml(pts=extraPoints().filter(p=>p.kind==='mine')){
+ const order=['住所','語校','私塾','考場'];
+ const list=pts.filter(p=>order.includes(p.role)&&gmapsDirLink(p)).sort((a,b)=>order.indexOf(a.role)-order.indexOf(b.role));
+ if(!list.length)return '';
+ return '<div class="atlasQuick"><small>從目前位置一鍵導航（Google 地圖・公共交通）</small><div class="actions">'+
+  list.map(p=>'<a class="atlasNavLink soft" href="'+esc(gmapsDirLink(p))+'" target="_blank" rel="noopener">導航→'+esc(p.role)+'：'+esc(p.title.slice(0,14))+'</a>').join('')+
+  '</div></div>';
+}
+function kmlMetaFor(p){
+ if(p.role==='住所'||p.kind==='dorm')return {folder:'住所',style:'home'};
+ if(p.role==='語校'||p.kind==='lang')return {folder:'語校',style:'lang'};
+ if(p.role==='私塾'||p.kind==='juku')return {folder:'私塾',style:'juku'};
+ if(p.kind==='uni')return {folder:'大學校區',style:'uni'};
+ if(p.role==='考場'||p.kind==='exam')return {folder:'考場',style:'exam'};
+ if(['station','shopping','area'].includes(p.kind))return {folder:'車站・生活圈',style:'life'};
+ return {folder:'其他',style:'other'};
+}
+function collectExportPoints(){
+ const byKey=new Map();
+ for(const p of extraPoints().filter(x=>x.kind==='mine'))byKey.set(p.key,p);
+ for(const p of starsList())byKey.set(p.key,p);
+ return [...byKey.values()].sort((a,b)=>Number(!!book.stars[b.key]?.pin)-Number(!!book.stars[a.key]?.pin)||Number(b.kind==='mine')-Number(a.kind==='mine')||a.title.localeCompare(b.title,'zh-Hant'));
+}
+function buildAtlasKml(groupBy='type'){
+ const pts=collectExportPoints();
+ const buckets=new Map();
+ let unlocated=0;
+ for(const p of pts){
+  if(!located(p))unlocated++;
+  const star=book.stars[p.key],meta=kmlMetaFor(p);
+  const rawFolder=groupBy==='group'?(star?.group||('我的'+(p.role||'其他'))):meta.folder;
+  if(!buckets.has(rawFolder))buckets.set(rawFolder,[]);
+  buckets.get(rawFolder).push({p,star,meta,rawFolder});
+ }
+ let folders=[...buckets.entries()];
+ if(groupBy==='type'){
+  folders.sort((a,b)=>KML_TYPE_ORDER.indexOf(a[0])-KML_TYPE_ORDER.indexOf(b[0]));
+ }else{
+  folders.sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh-Hant'));
+  if(folders.length>KML_MAX_FOLDERS){
+   const kept=folders.slice(0,KML_MAX_FOLDERS-1).map(([n,items])=>[n,[...items]]);
+   const merged=folders.slice(KML_MAX_FOLDERS-1).flatMap(([,items])=>items.map(it=>({...it,merged:true})));
+   const other=kept.find(([n])=>n==='其他地點');
+   if(other){other[1].push(...merged);folders=kept}
+   else folders=[...kept,['其他地點',merged]];
+  }
+ }
+ const styles=Object.entries(KML_STYLES).map(([id,href])=>'<Style id="style-'+id+'"><IconStyle><scale>1.0</scale><Icon><href>'+href+'</href></Icon></IconStyle></Style>').join('');
+ const folderXml=folders.map(([name,items])=>'<Folder><name>'+xmlEsc(name)+'</name>'+items.map(({p,star,meta,rawFolder,merged})=>{
+  const catLine='分類：'+meta.folder+(star?.group?' · 收藏分組：'+star.group:'')+(merged&&!star?.group?' · 原分類：'+rawFolder:'');
+  const nav=gmapsDirLink(p);
+  const lines=[catLine,p.sub&&p.sub!=='我的'+p.role?'資訊：'+p.sub:'',p.address?'地址：'+p.address:'',p.note?'備註：'+p.note:'',star?.note&&star.note!==p.note?'收藏筆記：'+star.note:'',nav?'導航：'+nav:''].filter(Boolean);
+  const ext='<ExtendedData><Data name="category"><value>'+xmlEsc(meta.folder)+'</value></Data>'+(p.role?'<Data name="role"><value>'+xmlEsc(p.role)+'</value></Data>':'')+(star?.group?'<Data name="group"><value>'+xmlEsc(star.group)+'</value></Data>':'')+'</ExtendedData>';
+  const ptXml=located(p)?'<Point><coordinates>'+p.lng+','+p.lat+',0</coordinates></Point>':'';
+  return '<Placemark><name>'+xmlEsc((star?.pin?'★ ':'')+p.title)+'</name><styleUrl>#style-'+meta.style+'</styleUrl>'+(p.address?'<address>'+xmlEsc(p.address)+'</address>':'')+'<description>'+xmlEsc(lines.join('\n'))+'</description>'+ext+ptXml+'</Placemark>';
+ }).join('')+'</Folder>').join('');
+ const kml='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>日本升學 2028 地點清單</name><description>'+xmlEsc('由日本大學升學手帖匯出（共 '+pts.length+' 筆，'+folders.length+' 個分類圖層）')+'</description>'+styles+folderXml+'</Document></kml>';
+ return {kml,total:pts.length,unlocated,folderCount:folders.length};
+}
+function parseGoogleMapsUrl(raw){
+ const text=String(raw||'').trim();if(!text)return null;
+ if(/(?:^|\/\/)(?:maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(text))return {short:true};
+ const m=text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)||text.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)||text.match(/[?&](?:q|query|ll|destination)=(-?\d+(?:\.\d+)?)(?:,|%2C)(-?\d+(?:\.\d+)?)/i);
+ if(!m)return null;
+ const lat=Number(m[1]),lng=Number(m[2]);
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;
+ let title='';
+ const pm=text.match(/\/maps\/place\/([^/@?#]+)/);
+ if(pm){try{const decoded=decodeURIComponent(pm[1].replace(/\+/g,' ')).trim();if(decoded&&!/^-?\d+[°.]/.test(decoded))title=decoded}catch{}}
+ return {lat,lng,title};
+}
+function inferRole(text){
+ const s=String(text||'');
+ if(/住所|宿舍|自宅|住家|租屋|寮|マンション|アパート/.test(s))return '住所';
+ if(/語校|語言學校|日本語学校|日本語学院/.test(s))return '語校';
+ if(/私塾|塾|予備校|學園/.test(s))return '私塾';
+ if(/考場|試験場|EJU/.test(s))return '考場';
+ return '其他';
+}
+function samePlace(a,b){
+ if(a.key&&b.key&&a.key===b.key)return true;
+ if(normTitle(a.title)!==normTitle(b.title))return false;
+ if(located(a)&&located(b))return distance(a,b)<=80;
+ return (a.address||'').trim()===(b.address||'').trim();
+}
+function mergeBooks(base,incoming){
+ const places=base.places.map(p=>({...p}));
+ const stars={...base.stars};
+ const keyMap=new Map();
+ let addedPlaces=0,addedStars=0,skippedPlaces=0;
+ for(const p of incoming.places){
+  const match=places.find(x=>samePlace(x,p));
+  if(match){keyMap.set(p.key,match.key);skippedPlaces++;continue}
+  const key=places.some(x=>x.key===p.key)?newMineKey():p.key;
+  keyMap.set(p.key,key);places.push({...p,key});addedPlaces++;
+ }
+ for(const [k,v] of Object.entries(incoming.stars)){
+  const mapped=keyMap.get(k)||k;
+  if(!stars[mapped]){stars[mapped]=v;addedStars++}
+ }
+ return {book:cleanBook({version:1,places,stars}),addedPlaces,addedStars,skippedPlaces};
+}
+function parseTakeoutGeoJson(data){
+ if(data?.type!=='FeatureCollection'||!Array.isArray(data.features))throw Error('非 GeoJSON');
+ const out=[];
+ for(const f of data.features){
+  if(f?.geometry?.type!=='Point'||!Array.isArray(f.geometry.coordinates))continue;
+  const props=f.properties||{},loc=props.location||{};
+  const title=String(loc.name||props.Title||props.name||'').trim().slice(0,100);
+  const address=String(loc.address||props.Address||'').trim().slice(0,240);
+  let lng=Number(f.geometry.coordinates[0]),lat=Number(f.geometry.coordinates[1]);
+  const validCoord=Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&!(lat===0&&lng===0);
+  if(!validCoord){lat=null;lng=null}
+  if(!title||(!validCoord&&!address))continue;
+  const note=[props.Comment||props.note||'',props['Google Maps URL']||props.google_maps_url||''].filter(Boolean).join(' ').trim().slice(0,500);
+  out.push({role:inferRole(title+' '+note),title,address,lat,lng,note});
+ }
+ return out;
+}
+function parseKmlPlaces(xmlText){
+ const out=[];
+ const tag=(block,name)=>{const m=block.match(new RegExp('<'+name+'\\b[^>]*>([\\s\\S]*?)<\\/'+name+'>','i'));return m?xmlUnesc(m[1]).trim():''};
+ const parsePlacemarks=(block,folderName)=>{
+  for(const m of block.matchAll(/<Placemark\b[^>]*>([\s\S]*?)<\/Placemark>/gi)){
+   const pm=m[1];
+   const title=tag(pm,'name').replace(/^★\s*/,'').trim().slice(0,100);
+   const address=tag(pm,'address').slice(0,240);
+   const desc=tag(pm,'description').slice(0,500);
+   const roleMatch=pm.match(/<Data\s+name=["']role["'][^>]*>\s*<value>([\s\S]*?)<\/value>/i);
+   const rawRole=roleMatch?xmlUnesc(roleMatch[1]).trim():'';
+   const role=roles.includes(rawRole)?rawRole:inferRole(folderName+' '+title);
+   const coordText=tag(pm,'coordinates');
+   let lat=null,lng=null;
+   if(coordText){
+    const parts=coordText.split(/\s+/)[0].split(',');
+    const cLng=Number(parts[0]),cLat=Number(parts[1]);
+    if(Number.isFinite(cLat)&&Number.isFinite(cLng)&&Math.abs(cLat)<=90&&Math.abs(cLng)<=180){lat=cLat;lng=cLng}
+   }
+   if(!title||(lat===null&&!address))continue;
+   out.push({role,title,address,lat,lng,note:desc});
+  }
+ };
+ let rest=String(xmlText||'');
+ for(const fm of rest.matchAll(/<Folder\b[^>]*>([\s\S]*?)<\/Folder>/gi)){
+  parsePlacemarks(fm[1],tag(fm[1],'name'));
+ }
+ rest=rest.replace(/<Folder\b[^>]*>[\s\S]*?<\/Folder>/gi,'');
+ parsePlacemarks(rest,'');
+ return out;
+}
+function importExternalPlaces(rawList){
+ const existing=allMapPoints();
+ const added=[];let skipped=0;
+ for(const item of rawList){
+  if(existing.some(x=>samePlace(x,item))||added.some(x=>samePlace(x,item))){skipped++;continue}
+  added.push({...item,key:newMineKey()});
+ }
+ return {book:cleanBook({version:1,places:[...added,...book.places],stars:book.stars}),addedCount:added.length,skippedCount:skipped};
+}
 function minePanel(){
  const pts=extraPoints().filter(p=>p.kind==='mine');
- return panel('我的地點','<p>可儲存多個候選住所、語校、私塾。可先填地址，之後再補座標。</p><div class="actions">'+roles.map(r=>btn('atlasNew',r,'＋ '+r)).join('')+'</div>'+pts.map(p=>rowPoint(p,p.sub+' · '+(located(p)?'已定位':'待定位'))).join(''))+
- panel('本機資料','<p>地點與收藏只存於此網站的本機瀏覽器。清除網站資料會一併移除，備份檔含私人地址，請妥善保管。</p>'+btn('atlasExport','','匯出地點與收藏')+'<label>匯入備份<input type="file" id="atlasImport" accept=".json"></label>');
+ return panel('我的地點','<p>可儲存多個候選住所、語校、私塾。可先填地址，之後再補座標。</p><div class="actions">'+roles.map(r=>btn('atlasNew',r,'＋ '+r)).join('')+'</div>'+quickNavHtml(pts)+pts.map(p=>rowPoint(p,p.sub+' · '+(located(p)?'已定位':'待定位'))).join(''))+
+ panel('本機資料與 Google 地圖同步','<p>地點與收藏只存於此網站的本機瀏覽器。清除網站資料會一併移除，備份檔含私人地址，請妥善保管。</p>'+
+  '<label>Google 地圖分類方式<select id="atlasKmlGroup">'+atlasOpt('type','按地點類型分層（住所／語校／私塾／大學／考場）',atlas.kmlGroup)+atlasOpt('group','按收藏分組分層',atlas.kmlGroup)+'</select></label>'+
+  '<div class="actions">'+btn('atlasExportKml','','匯出 Google 地圖 (KML)',true)+btn('atlasExport','','匯出備份 (JSON)')+'</div>'+
+  '<details><summary>如何匯入 iPhone Google 地圖？</summary><ol class="atlasSteps"><li>點上方「匯出 Google 地圖 (KML)」。</li><li>電腦開啟 '+sourceLink('https://www.google.com/mymaps','Google 我的地圖')+' → 建立新地圖 → 匯入此 .kml 檔（自動分層與著色，最多 10 圖層）。</li><li>在 iPhone 打開 Google 地圖 App → 下方「你／已儲存」→ 最下方「地圖」→ 選取剛剛建立的地圖即可瀏覽與導航。</li></ol></details>'+
+  '<label>匯入方式（JSON 備份）<select id="atlasImportMode">'+atlasOpt('merge','合併至現有資料（保留兩邊）',atlas.importMode)+atlasOpt('replace','完整取代現有資料',atlas.importMode)+'</select></label>'+
+  '<label>匯入檔案（支援網站備份 .json、Google 地圖 .kml、Takeout .json）<input type="file" id="atlasImport" accept=".json,.kml,application/json,application/vnd.google-earth.kml+xml"></label>');
 }
 function editPlace(p){
- showSide(panel(p.key?'編輯地點':'新增地點','<form id="atlasForm"><label>分類<select name="role">'+roles.map(r=>atlasOpt(r,r,p.role)).join('')+'</select></label>'+
+ showSide(panel(p.key?'編輯地點':'新增地點','<form id="atlasForm"><label>貼上 Google 地圖網址（選填，自動擷取座標）<input type="url" id="atlasGmapUrl" placeholder="貼上 google.com/maps/... 網址"></label><small id="atlasUrlHint"></small>'+
+ '<label>分類<select name="role">'+roles.map(r=>atlasOpt(r,r,p.role)).join('')+'</select></label>'+
  '<label>地點名稱<input name="title" required maxlength="100" value="'+esc(p.title)+'" placeholder="例如 我的語校"></label><label>地址<input name="address" maxlength="240" value="'+esc(p.address)+'" placeholder="可先填地址，或只填座標"></label>'+
  '<div class="atlasPair">'+['lat','lng'].map((k,i)=>'<label>'+(i?'經度':'緯度')+'<input type="number" step="any" name="'+k+'" min="-'+(i?180:90)+'" max="'+(i?180:90)+'" value="'+esc(p[k])+'"></label>').join('')+'</div>'+
  '<button type="button" id="atlasPick">在地圖選點</button><label>備註<textarea maxlength="500" name="note">'+esc(p.note)+'</textarea></label><p>地址與座標分開儲存。搬家後請重新選點。</p><button type="submit" aria-pressed="true">儲存地點</button> <button type="button" data-action="atlasMine">取消</button></form>'));
  const f=q('#atlasForm'),values=()=>({...Object.fromEntries(new FormData(f)),key:p.key});
+ const urlInput=q('#atlasGmapUrl'),urlHint=q('#atlasUrlHint');
+ if(urlInput)urlInput.oninput=()=>{
+  const res=parseGoogleMapsUrl(urlInput.value);
+  if(!urlInput.value.trim()){urlHint.textContent='';return}
+  if(!res){urlHint.textContent='未在網址中偵測到座標，請確認為完整 Google 地圖網址，或改填地址。';return}
+  if(res.short){urlHint.textContent='短網址受瀏覽器安全限制無法展開。請在 iPhone Google 地圖點「複製地址」貼到下方地址欄，儲存後按「查詢地址位置」定位。';return}
+  f.elements.lat.value=res.lat;f.elements.lng.value=res.lng;
+  if(res.title&&!f.elements.title.value.trim())f.elements.title.value=res.title.slice(0,100);
+  urlHint.textContent='已擷取座標：'+res.lat.toFixed(6)+', '+res.lng.toFixed(6);
+ };
  f.elements.address.oninput=()=>{f.elements.lat.value='';f.elements.lng.value=''};
  q('#atlasPick').onclick=()=>{
   if(!gmap)return notice('請在線上底圖選點，或手動填入座標');
@@ -154,7 +335,7 @@ function editPlace(p){
   e.preventDefault();const v=values();v.title=v.title.trim();v.address=v.address.trim();
   if(!v.title||(!v.address&&!v.lat)||(!!v.lat!==!!v.lng))return notice('請填名稱，並填地址或一組完整座標');
   for(const k of ['lat','lng'])v[k]=v[k]===''?null:Number(v[k]);
-  v.key=v.key||'mine:'+crypto.randomUUID();
+  v.key=v.key||newMineKey();
   if(!writeBook({...book,places:[v,...book.places.filter(x=>x.key!==v.key)]}))return;
   atlas.pick=null;temporaryCoords.delete(v.key);rebuildPins();focusMapPoint(v.key);notice('已存至本機');
  };
@@ -182,12 +363,12 @@ function admissionsPanel(p){
 function renderMapSide(p){
  atlas.pick=null;mapState.selectedKey=p?.key||'';updateCircle(p);
  if(!p)return showSide(modePanel());
- const s=book.stars[p.key],mine=p.kind==='mine',has=located(p);
+ const s=book.stars[p.key],mine=p.kind==='mine',has=located(p),dirUrl=gmapsDirLink(p);
  const links=[p.raw.url?sourceLink(p.raw.url,(p.kind==='uni'?'官方交通':'官方資料')+' · '+(p.raw.accessChecked||p.raw.checked)):'',has?sourceLink(gmapsLink(p.lat,p.lng),'Google 地圖'):'',has?sourceLink(streetViewLink(p.lat,p.lng),'街景'):''].filter(Boolean);
  const card=panel(p.title,'<p>'+esc(p.sub)+'</p><p>'+esc(p.address)+'</p><small>'+esc(p.note)+'</small><p>'+links.join('　')+'</p>'+
  (!has?'<p>只有地址。查詢會將地址送交 Google，結果只在此頁暫用。</p>'+btn('atlasLocate',p.key,'查詢地址位置'):'')+
  (s?'<p class="atlasNote">★ '+esc(s.group)+'　'+esc(s.note)+'</p>':'')+
- '<div class="actions">'+btn('atlasStar',p.key,s?'★ 編輯收藏':'☆ 收藏地點',!!s)+btn('atlasAdd',p.key,atlas.compare.includes(p.key)?'移出比較':'加入比較')+
+ '<div class="actions">'+(dirUrl?'<a class="atlasNavLink" href="'+esc(dirUrl)+'" target="_blank" rel="noopener">Google 地圖導航</a>':'')+btn('atlasStar',p.key,s?'★ 編輯收藏':'☆ 收藏地點',!!s)+btn('atlasAdd',p.key,atlas.compare.includes(p.key)?'移出比較':'加入比較')+
  btn('atlasTo',p.key,'到這裡')+btn('atlasFrom',p.key,'從這裡出發')+
  (mine?btn('atlasEdit',p.key,'編輯')+btn('atlasDelete',p.key,'刪除'):btn('atlasCopy',p.key,'加入我的地點'))+
  (p.kind==='lang'?btn('sfav',p.raw.id,schoolSaved(p)?'已收藏語校':'收藏語校',schoolSaved(p))+btn('goto','schools','語校評比'):'')+
@@ -226,7 +407,7 @@ function modePanel(){
  case '赴考':return examPanel();
  case '升學':return panel('按全校招生方向篩選','<select id="atlasTag" aria-label="專業方向">'+atlasOpt('','全部方向')+TAGS.map(k=>atlasOpt(k,k,atlas.filter)).join('')+'</select><p>校區卡片列出各年級及學部資訊。</p>'+atlasList(pts.filter(p=>p.kind==='uni'&&inLayer(p))))+regionPanel();
  case '備考':return panel('語校與私塾',atlasList(pts.filter(p=>['lang','juku'].includes(p.kind))));
- default:return panel('我的地點','<div class="actions">'+roles.slice(0,3).map(r=>btn('atlasNew',r,'＋ '+r)).join('')+'</div>'+pts.filter(p=>p.kind==='mine').map(p=>rowPoint(p)).join(''))+
+ default:return panel('我的地點','<div class="actions">'+roles.slice(0,3).map(r=>btn('atlasNew',r,'＋ '+r)).join('')+'</div>'+quickNavHtml(pts.filter(p=>p.kind==='mine'))+pts.filter(p=>p.kind==='mine').map(p=>rowPoint(p)).join(''))+
  (starsList().length?panel('常用收藏',atlasList(starsList().slice(0,4))):'')+
  (mapState.region==='japan'?regionPanel():'')+panel('東京生活圈',atlasList(pts.filter(p=>p.kind==='area')))+panel('地點索引',atlasList(pts.filter(p=>p.kind!=='area'&&p.kind!=='mine')));
  }
@@ -241,13 +422,22 @@ function placeOptions(selected){
  const pts=allMapPoints().sort((a,b)=>Number(isPointFav(b))-Number(isPointFav(a)));
  return atlasOpt('','選擇地點',selected)+pts.map(p=>atlasOpt(p.key,(p.role?'我的'+p.role+' · ':'')+p.title+(p.kind==='exam'?' '+p.raw.session:''),selected)).join('');
 }
+function routeLinksHtml(fromKey,toKey,mode){
+ const from=point(fromKey),to=point(toKey),items=[];
+ const fromHere=to?gmapsDirLink(to,{mode}):'';
+ if(fromHere)items.push('<a class="atlasNavLink" href="'+esc(fromHere)+'" target="_blank" rel="noopener">從目前位置導航至目的地</a>');
+ const full=from&&to&&from.key!==to.key?gmapsDirLink(to,{origin:from,mode}):'';
+ if(full)items.push('<a class="atlasNavLink soft" href="'+esc(full)+'" target="_blank" rel="noopener">依上方起終點在 Google 地圖開啟</a>');
+ return items.join('');
+}
 function routePanel(){
  const home=book.places.find(p=>p.role==='住所'),school=book.places.find(p=>p.role==='語校');
- return panel('通勤規劃','<label>出發地<select id="aFrom">'+placeOptions(atlas.from||home?.key)+'</select></label>'+btn('atlasSwap','','互換起終點')+
- '<label>目的地<select id="aTo">'+placeOptions(atlas.to||school?.key)+'</select></label>'+
- '<label>交通方式<select id="aTravel"><option value="TRANSIT">公共交通</option><option value="WALKING">步行</option><option value="BICYCLING">自行車</option><option value="DRIVING">汽車</option></select></label>'+
+ const fromKey=atlas.from||home?.key||'',toKey=atlas.to||school?.key||'',travelMode=atlas.travel||'TRANSIT';
+ return panel('通勤規劃',quickNavHtml()+'<label>出發地<select id="aFrom">'+placeOptions(fromKey)+'</select></label>'+btn('atlasSwap','','互換起終點')+
+ '<label>目的地<select id="aTo">'+placeOptions(toKey)+'</select></label>'+
+ '<label>交通方式<select id="aTravel">'+[['TRANSIT','公共交通'],['WALKING','步行'],['BICYCLING','自行車'],['DRIVING','汽車']].map(([v,t])=>atlasOpt(v,t,travelMode)).join('')+'</select></label>'+
  '<label>路線偏好<select id="aPriority"><option value="duration">較快到達</option><option value="rides">較少轉乘</option><option value="fare">較低票價</option></select></label><label>希望到達時間（日本時間，公共交通）<input type="datetime-local" id="aArrival"></label>'+
- '<small>僅排序 Google 回傳的候選路線，缺少票價時依時間排序。按查詢才將起終點座標或地址送交 Google。實際可用方式依當地服務及 Routes API 權限而定。</small><div class="actions">'+btn('atlasRoute','','查詢路線',true)+'</div><div id="aResult" role="status"></div>')+
+ '<small>僅排序 Google 回傳的候選路線，缺少票價時依時間排序。按查詢才將起終點座標或地址送交 Google。實際可用方式依當地服務及 Routes API 權限而定。</small><div class="actions">'+btn('atlasRoute','','查詢路線',true)+'</div><div id="aGmapsLinks" class="actions">'+routeLinksHtml(fromKey,toKey,travelMode)+'</div><div id="aResult" role="status"></div>')+
  panel('通勤費試算','<label>單程票價（¥）<input type="number" id="aFare" min="0"></label><label>每月往返天數<input type="number" min="0" max="31" value="20" id="aDays"></label><output id="fareTotal"></output>')+
  panel('時間生活圈','<p>按所選交通方式查詢出發地至比較清單的路程，最多 4 次查詢。只計實際選點，不推算整片街區。</p><select id="aMinutes" aria-label="通勤時間上限">'+[5,10,15,20,30,45,60].map(n=>atlasOpt(n,n+' 分鐘內',30)).join('')+'</select>'+btn('atlasReach','','查詢比較清單')+'<div id="aReach"></div>');
 }
@@ -383,6 +573,14 @@ function atlasEvents(e){
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(book,null,2)],{type:'application/json'}));
    a.download='私人地點與收藏.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);break;
   }
+  case 'atlasExportKml':{
+   const res=buildAtlasKml(atlas.kmlGroup);
+   if(!res.total){notice('目前沒有可匯出的私人地點或收藏，請先新增或收藏地點');break}
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([res.kml],{type:'application/vnd.google-earth.kml+xml;charset=utf-8'}));
+   a.download='日本升學地點-Google地圖.kml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+   notice('已匯出 '+res.total+' 筆（'+res.folderCount+' 個分類圖層）'+(res.unlocated?'；其中 '+res.unlocated+' 筆無座標，匯入 My Maps 時將依地址定位':''));
+   break;
+  }
   case 'atlasRange':atlas.radius=+id;renderMapSide(point(mapState.selectedKey));break;
   case 'atlasNearby':mapState.layers.nearby=true;updateModes();mapState.nearbyCat=id;clearNearbyMarkers();queryNearbyPlaces(point(mapState.selectedKey));break;
   case 'atlasCompare':comparePanel();break;
@@ -395,7 +593,8 @@ function atlasEvents(e){
   case 'atlasTo':atlas.to=id;changeMode('通勤');break;
   case 'atlasFrom':atlas.from=id;changeMode('通勤');break;
   case 'atlasSwap':{
-   const a=q('#aFrom'),d=q('#aTo');[a.value,d.value]=[d.value,a.value];atlas.from=a.value;atlas.to=d.value;resetTravel();break;
+   const a=q('#aFrom'),d=q('#aTo');[a.value,d.value]=[d.value,a.value];atlas.from=a.value;atlas.to=d.value;resetTravel();
+   const gl=q('#aGmapsLinks');if(gl)gl.innerHTML=routeLinksHtml(atlas.from,atlas.to,q('#aTravel')?.value||atlas.travel);break;
   }
   case 'atlasRoute':travel(false);break;
   case 'atlasReach':travel(true);break;
@@ -427,16 +626,47 @@ document.addEventListener('change',async e=>{
  if(tab!=='map')return;
  const t=e.target;
  if(['aFrom','aTo','aTravel','aPriority','aMinutes','aArrival'].includes(t.id)){
-  atlas.from=q('#aFrom').value;atlas.to=q('#aTo').value;resetTravel();
+  atlas.from=q('#aFrom').value;atlas.to=q('#aTo').value;atlas.travel=q('#aTravel').value;resetTravel();
+  const gl=q('#aGmapsLinks');if(gl)gl.innerHTML=routeLinksHtml(atlas.from,atlas.to,atlas.travel);
  }
+ if(t.id==='atlasKmlGroup'){atlas.kmlGroup=t.value}
+ if(t.id==='atlasImportMode'){atlas.importMode=t.value}
  if(t.id==='groupFilter'||t.id==='atlasTag'){
   atlas[t.id==='groupFilter'?'group':'filter']=t.value;renderMapSide(null);syncMarkerVisibility();fallbackList();
  }
  if(t.id==='atlasImport'&&t.files.length){
   try{
-   const x=cleanBook(JSON.parse(await t.files[0].text()));
-   if(!confirm('以 '+x.places.length+' 筆地點、'+Object.keys(x.stars).length+' 筆收藏取代目前的地圖資料？'))return;
-   if(writeBook(x)){temporaryCoords.clear();atlas.compare=[];rebuildPins();changeMode('收藏')}
-  }catch{notice('無法匯入，請確認是地圖備份檔')}
+   const file=t.files[0],text=await file.text();
+   if(/^\s*</.test(text)||/\.kml$/i.test(file.name)){
+    const parsed=parseKmlPlaces(text);
+    if(!parsed.length)throw Error('無有效地點');
+    const res=importExternalPlaces(parsed);
+    if(!res.addedCount){notice('檔案中 '+parsed.length+' 筆皆為既有或內建地點，未新增');t.value='';return}
+    if(!confirm('從 KML 新增 '+res.addedCount+' 筆地點'+(res.skippedCount?'（略過 '+res.skippedCount+' 筆重複或內建地點）':'')+'？')){t.value='';return}
+    if(writeBook(res.book)){temporaryCoords.clear();updateModes();rebuildPins();changeMode('收藏');notice('已從 KML 匯入 '+res.addedCount+' 筆地點')}
+   }else{
+    const json=JSON.parse(text);
+    if(json?.type==='FeatureCollection'&&Array.isArray(json.features)){
+     const parsed=parseTakeoutGeoJson(json);
+     if(!parsed.length)throw Error('無有效地點');
+     const res=importExternalPlaces(parsed);
+     if(!res.addedCount){notice('檔案中 '+parsed.length+' 筆皆為既有地點，未新增');t.value='';return}
+     if(!confirm('從 Google Takeout 新增 '+res.addedCount+' 筆地點'+(res.skippedCount?'（略過 '+res.skippedCount+' 筆重複地點）':'')+'？')){t.value='';return}
+     if(writeBook(res.book)){temporaryCoords.clear();updateModes();rebuildPins();changeMode('收藏');notice('已從 Takeout 匯入 '+res.addedCount+' 筆地點')}
+    }else{
+     const incoming=cleanBook(json);
+     if(atlas.importMode==='merge'){
+      const res=mergeBooks(book,incoming);
+      if(!res.addedPlaces&&!res.addedStars){notice('備份內所有地點與收藏皆已存在，無需合併');t.value='';return}
+      if(!confirm('合併新增 '+res.addedPlaces+' 筆地點、'+res.addedStars+' 筆收藏'+(res.skippedPlaces?'（略過 '+res.skippedPlaces+' 筆重複地點）':'')+'？')){t.value='';return}
+      if(writeBook(res.book)){temporaryCoords.clear();updateModes();rebuildPins();changeMode('收藏');notice('已合併 '+res.addedPlaces+' 筆地點、'+res.addedStars+' 筆收藏')}
+     }else{
+      if(!confirm('以 '+incoming.places.length+' 筆地點、'+Object.keys(incoming.stars).length+' 筆收藏取代目前的地圖資料？')){t.value='';return}
+      if(writeBook(incoming)){temporaryCoords.clear();atlas.compare=[];updateModes();rebuildPins();changeMode('收藏');notice('已取代地圖資料')}
+     }
+    }
+   }
+  }catch{notice('無法匯入，請確認是網站備份 (.json)、Google 地圖 (.kml) 或 Takeout (.json)')}
+  t.value='';
  }
 });

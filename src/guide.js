@@ -423,6 +423,16 @@ const mapMarkers=new Map(),nearbyMarkers=[];
 
 const gmapsLink=(lat,lng)=>'https://www.google.com/maps/search/?api=1&query='+lat+','+lng;
 const streetViewLink=(lat,lng)=>'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+','+lng;
+function gmapsDirLink(dest,opts={}){
+ const pick=p=>!p?'':typeof p==='string'?p.trim():Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180?p.lat+','+p.lng:(p.address||'').trim();
+ const d=pick(dest);if(!d)return '';
+ const rawMode=String(opts.mode||'transit').toLowerCase();
+ const mode=['transit','walking','bicycling','driving'].includes(rawMode)?rawMode:'transit';
+ const parts=['api=1','destination='+encodeURIComponent(d),'travelmode='+mode];
+ const o=pick(opts.origin);if(o)parts.push('origin='+encodeURIComponent(o));
+ if(opts.destPlaceId)parts.push('destination_place_id='+encodeURIComponent(opts.destPlaceId));
+ return 'https://www.google.com/maps/dir/?'+parts.join('&');
+}
 const getApiKey=()=>{try{return localStorage.getItem(GM_KEY_STORE)||mapData.config?.googleMapsApiKey||''}catch{return mapData.config?.googleMapsApiKey||''}};
 const schoolSaved=pt=>pt.kind==='lang'?state.schoolFavs.includes(pt.raw.id):pt.kind==='uni'&&routes.some(r=>r.school===pt.raw.school&&state.favorites.includes(r.id));
 const isPointFav=pt=>!!book.stars[pt.key];
@@ -569,7 +579,7 @@ function plotNearby(items,pt){
    zIndex:150
   });
   mk.addListener('click',()=>{
-   const html='<div class="iw"><h4>'+esc(x.name)+'</h4>'+(x.rating?'<p>★ '+x.rating+(x.count?'（'+x.count+' 則評價）':'')+'</p>':'')+(x.hours?'<p><small>'+esc(x.hours)+'</small></p>':'')+(x.address?'<p><small>'+esc(x.address)+'</small></p>':'')+'<div class="iw-acts"><a target="_blank" rel="noopener" href="'+esc(x.url||gmapsLink(x.lat,x.lng))+'">Google 地圖</a><a target="_blank" rel="noopener" href="'+streetViewLink(x.lat,x.lng)+'">街景</a></div></div>';
+   const html='<div class="iw"><h4>'+esc(x.name)+'</h4>'+(x.rating?'<p>★ '+x.rating+(x.count?'（'+x.count+' 則評價）':'')+'</p>':'')+(x.hours?'<p><small>'+esc(x.hours)+'</small></p>':'')+(x.address?'<p><small>'+esc(x.address)+'</small></p>':'')+'<div class="iw-acts"><a target="_blank" rel="noopener" href="'+esc(gmapsDirLink(x))+'">導航</a><a target="_blank" rel="noopener" href="'+esc(x.url||gmapsLink(x.lat,x.lng))+'">Google 地圖</a><a target="_blank" rel="noopener" href="'+streetViewLink(x.lat,x.lng)+'">街景</a></div></div>';
    gmapInfo.setContent(html);gmapInfo.open(gmap,mk);
   });
   nearbyMarkers.push(mk);
