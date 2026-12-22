@@ -30,3 +30,6 @@ assert.throws(()=>run('cleanBook({...backup,places:[{...sample,lat:100,lng:20}]}
 assert.throws(()=>run('cleanBook({...backup,stars:{"__bad__":{}}})'));
 assert.equal(run('JSON.stringify(state).includes("mine:test")'),false);
 console.log('atlas-ok',pts.length,'places');
+
+assert(run('transitHelp(point("lang:isi-baba"),point("uni:utokyo-komaba")).includes("tokyometro.jp")'));
+assert(!run('transitHelp(point("mine:test"),point("uni:utokyo-komaba")).includes("&lt;test&gt;")'));

@@ -377,6 +377,9 @@ def validate(routes, syllabus, calendar, tuition, areas, lang_schools, map_data)
             seen_kind.add(kid)
             check_latlng(item, kctx, errors)
 
+    for service in map_data["transit"]:
+        check_url(service["url"], "transit", errors)
+        check_date(service["checked"], "transit", errors)
     if set(map_data["access"]) != {p["id"] for p in map_data["campuses"]}:
         errors.append("campus access keys do not match campus ids")
     for kind in ("access", "exam", "dorm", "costs"):
@@ -485,6 +488,7 @@ def main():
             CREATE TABLE language_schools(id TEXT PRIMARY KEY, name TEXT, jaName TEXT, area TEXT, station TEXT,
               certified TEXT, location TEXT, nationality TEXT, tuition TEXT, scholarships TEXT, management TEXT,
               teaching TEXT, ejuSupport TEXT, reputation TEXT, ratings TEXT, sources TEXT);
+            CREATE TABLE transit_sources(name TEXT PRIMARY KEY, url TEXT, checked TEXT);
             CREATE TABLE campus_access(campus_id TEXT PRIMARY KEY, access TEXT, url TEXT, checked TEXT);
             CREATE TABLE exam_venues(id TEXT PRIMARY KEY, name TEXT, address TEXT, year INTEGER,
               session TEXT, lat REAL, lng REAL, note TEXT, url TEXT, checked TEXT);
@@ -524,6 +528,8 @@ def main():
             insert("language_schools", ls)
         ls_by_id = {ls["id"]: ls for ls in lang_schools}
         area_by_id = {a["id"]: a for a in areas}
+        for service in atlas["transit"]:
+            insert("transit_sources", service)
         for campus_key, item in atlas["access"].items():
             insert("campus_access", dict(campus_id=campus_key, **item))
         for kind, table in (("exam", "exam_venues"), ("dorm", "dormitories"), ("costs", "living_costs")):

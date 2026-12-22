@@ -1123,5 +1123,17 @@
       "access": "東京 Metro 副都心線西早稻田站直通校區，JR 山手線或西武新宿線高田馬場站步行約 15 分鐘。",
       "checked": "2026-12-22"
     }
-  }
+  },
+  "transit": [
+    {
+      "name": "東京 Metro 轉乘與票價",
+      "url": "https://www.tokyometro.jp/transit/index.php",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "JR 東日本時刻表",
+      "url": "https://timetables.jreast.co.jp/index.html",
+      "checked": "2026-12-22"
+    }
+  ]
 }

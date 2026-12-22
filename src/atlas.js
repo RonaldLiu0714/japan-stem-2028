@@ -106,6 +106,7 @@ function showSide(html){
 }
 function focusMapPoint(key){
  const p=point(key);if(!p)return;
+ if(atlas.pick&&q('#atlasForm')&&located(p)){finishPick({lat:p.lat,lng:p.lng});return}
  if(!inLayer(p)){atlas.mode='探索';mapState.layers[p.kind]=true;updateModes();fallbackList()}
  renderMapSide(p);
  if(gmap&&located(p)){
@@ -260,11 +261,25 @@ async function getTrip(a,b,travelMode,arrival,priority){
  if(!gmap)throw Error('底圖尚未就緒');
  const {Route}=await google.maps.importLibrary('routes');
  const request={origin:waypoint(a),destination:waypoint(b),travelMode,computeAlternativeRoutes:true,fields:['localizedValues','travelAdvisory','distanceMeters','durationMillis','path','warnings','legs','viewport'],language:'zh-TW'};
+ if(travelMode==='TRANSIT'&&priority==='rides')request.transitPreference={routingPreference:'FEWER_TRANSFERS'};
  if(arrival&&travelMode==='TRANSIT')request.arrivalTime=new Date(arrival+':00+09:00');
  const {routes:paths}=await Route.computeRoutes(request);
  const path=chooseTrip(paths||[],priority);
- if(!Number.isFinite(path?.durationMillis))throw Error('無路線');
+ if(!Number.isFinite(path?.durationMillis))throw Error('ZERO_RESULTS');
  return path;
+}
+function stationHint(p){
+ if(p.kind==='station')return p.title;
+ if(p.raw.station)return p.raw.station;
+ if(!located(p))return '';
+ const stations=allMapPoints().filter(x=>x.kind==='station'&&distance(x,p)<=2000).sort((x,y)=>distance(x,p)-distance(y,p));
+ const st=stations[0];
+ return st?st.title+'（已收錄車站中直線最近，'+fmtDist(distance(st,p))+'）':'';
+}
+function transitHelp(a,b){
+ const info=[['出發',stationHint(a)],['抵達',stationHint(b)]].filter(([,hint])=>hint);
+ return '<div class="atlasNote">'+info.map(([label,hint])=>'<p>'+label+' · '+esc(hint)+'</p>').join('')+
+ '<small>可在鐵路官網另查班次與票價，連結不帶入私人地址。</small>'+mapData.transit.map(s=>sourceLink(s.url,s.name)).join('<br>')+'</div>';
 }
 async function travel(many){
  const a=point(q('#aFrom').value),b=point(q('#aTo').value),mode=q('#aTravel').value,when=q('#aArrival').value;
@@ -284,11 +299,17 @@ async function travel(many){
    const rides=steps.filter(s=>s.transitDetails);
    const summary=rides.map(s=>s.transitDetails.transitLine?.name||s.transitDetails.transitLine?.nameShort||'乘車').join(' · ');
    if(!many||mins<=minutes){
-    for(const line of path.createPolylines()){line.setMap(gmap);atlas.lines.push(line)}
+    try{
+     for(const line of path.createPolylines()){line.setMap(gmap);atlas.lines.push(line)}
+    }catch{ /* Keep valid travel times readable when the renderer fails. */ }
     if(!many&&path.viewport)gmap.fitBounds(path.viewport);
    }
    return '<p><b>'+esc(t.title)+' · '+mins+' 分鐘</b> '+(many?(mins<=minutes?'可達':'超時'):'')+'<br>'+fmtDist(path.distanceMeters)+' '+(rides.length?'轉乘 '+(rides.length-1)+' 次 '+esc(summary):'')+' '+esc(path.localizedValues?.transitFare||(mode==='TRANSIT'?'票價未提供':''))+'</p><small>'+esc((path.warnings||[]).join(' '))+'</small>';
-  }catch{return '<p>'+esc(t.title)+' '+d+'<br>未取得路線，請檢查地址、交通方式或 Routes API 權限。</p>'}
+  }catch(error){
+   const code=String(error?.code||error?.message||'').match(/ZERO_RESULTS|NOT_FOUND|REQUEST_DENIED|PERMISSION_DENIED|INVALID_ARGUMENT|OVER_QUERY_LIMIT|UNAVAILABLE/)?.[0];
+   const reason=code==='ZERO_RESULTS'?'此時段或區間未回傳路線，可改選其他時間或交通方式。':'未取得路線，請核對地址、交通方式與服務權限。';
+   return '<p>'+esc(t.title)+' '+d+'<br>'+reason+(code?' ('+code+')':'')+'</p>'+(mode==='TRANSIT'?transitHelp(a,t):'');
+  }
  }));
  if(result.isConnected&&token===nearRequest)result.innerHTML=reports.join('');
 }
@@ -363,7 +384,7 @@ function atlasEvents(e){
    a.download='私人地點與收藏.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);break;
   }
   case 'atlasRange':atlas.radius=+id;renderMapSide(point(mapState.selectedKey));break;
-  case 'atlasNearby':mapState.nearbyCat=id;clearNearbyMarkers();queryNearbyPlaces(point(mapState.selectedKey));break;
+  case 'atlasNearby':mapState.layers.nearby=true;updateModes();mapState.nearbyCat=id;clearNearbyMarkers();queryNearbyPlaces(point(mapState.selectedKey));break;
   case 'atlasCompare':comparePanel();break;
   case 'atlasClear':atlas.compare=[];updateModes();comparePanel();break;
   case 'atlasDrop':
