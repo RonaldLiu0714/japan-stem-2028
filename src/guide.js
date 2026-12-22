@@ -361,11 +361,9 @@ function saved(){
 }
 function sources(){view.innerHTML=section('待追蹤與官方來源','最近增補於 /*CHECKED_ZH*/，各項查證日見原始紀錄。建議每季複查入試變更預告，2027 年夏季起每月複查募集要項，報名前再確認正式期限。')+'<p class="note">資格自查：國籍、在留資格、是否就讀過日本學校、海外學制及畢業年月。未滿十二年學制須核對指定課程或個別資格審查。 '+link('https://www.mext.go.jp/a_menu/koutou/shikaku/20260525-mxt_daigakuc01-0000_1.pdf','文部科学省・大学入学資格ガイド')+'</p>'+schools.map(s=>{const rs=routes.filter(r=>r.school===s),t=tuitionBy.get(s);return '<details class="school-acc"><summary><span>'+esc(s)+'</span><span class="acc-meta">'+rs.length+' 條紀錄</span></summary><p class="muted">追蹤令和10年度募集要項、EJU 採認場次、新版 TOEFL 與文件必着日。</p><div style="line-height:1.9">'+[...new Set(rs.flatMap(r=>r.sources.map(source)))].join('<br>')+'</div>'+(t?'<p style="margin-top:10px"><b>學費</b>　'+tuitionText(s)+'</p>':'')+'</details>'}).join('')}
 
-/* ---------- 地圖探索（方案 C2：核心座標自整＋Google 即時周邊） ---------- */
+/* ---------- 地圖探索 ---------- */
 const GM_KEY_STORE='jp-stem-2028.gmapsKey';
 const GM_STYLE_STORE='jp-stem-2028.mapStyle';
-const PLACES_CACHE_STORE='jp-stem-2028.places.v1';
-const PLACES_TTL=7*864e5;
 const MAP_LAYERS=[
  ['lang','語言學校','#2563eb','語'],
  ['uni','大學理工校區','#0f766e','大'],
@@ -373,6 +371,9 @@ const MAP_LAYERS=[
  ['station','車站','#d97706','駅'],
  ['shopping','商業街','#db2777','商'],
  ['area','7 大生活圈','#475569','圈'],
+ ['mine','我的地點','#b45309','我'],
+ ['exam','歷年考場','#be123c','考'],
+ ['dorm','宿舍','#96681e','宿'],
  ['nearby','Google 即時周邊','#dc2626','•']
 ];
 const LAYER_MIN_ZOOM={station:13,shopping:13,juku:10,area:10};
@@ -409,6 +410,10 @@ const NEARBY_CATS=[
  ['convenience_store','便利店',['convenience_store']],
  ['drugstore','藥妝',['drugstore','pharmacy']],
  ['restaurant','餐廳',['restaurant']],
+ ['library','圖書館',['library']],['book','書店',['book_store']],['post','郵局',['post_office']],
+ ['hospital','醫療',['hospital','doctor']],['admin','行政',['city_hall','local_government_office']],
+ ['bank','銀行',['bank','atm']],['sport','健身',['gym']],['laundry','洗衣',['laundry']],
+ ['lodging','住宿',['lodging']],['police','警察署',['police']],['transport','交通',['train_station','bus_station','airport']],
  ['attraction','景點／公園',['tourist_attraction','park']]
 ];
 const savedMapStyle=(()=>{try{return localStorage.getItem(GM_STYLE_STORE)==='default'?'default':'paper'}catch{return 'paper'}})();
@@ -419,24 +424,24 @@ const mapMarkers=new Map(),nearbyMarkers=[];
 const gmapsLink=(lat,lng)=>'https://www.google.com/maps/search/?api=1&query='+lat+','+lng;
 const streetViewLink=(lat,lng)=>'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+','+lng;
 const getApiKey=()=>{try{return localStorage.getItem(GM_KEY_STORE)||mapData.config?.googleMapsApiKey||''}catch{return mapData.config?.googleMapsApiKey||''}};
-const primaryUniRoute=schoolName=>routes.find(r=>r.school===schoolName&&r.year===2028&&!isClosed(r))||routes.find(r=>r.school===schoolName&&!isClosed(r))||routes.find(r=>r.school===schoolName);
-const isPointFav=pt=>pt.kind==='lang'?state.schoolFavs.includes(pt.raw.id):pt.kind==='uni'?routes.some(r=>r.school===pt.raw.school&&state.favorites.includes(r.id)):false;
+const schoolSaved=pt=>pt.kind==='lang'?state.schoolFavs.includes(pt.raw.id):pt.kind==='uni'&&routes.some(r=>r.school===pt.raw.school&&state.favorites.includes(r.id));
+const isPointFav=pt=>!!book.stars[pt.key];
 function distMeters(lat1,lng1,lat2,lng2){
  const R=6371000,rad=d=>d*Math.PI/180,dLat=rad(lat2-lat1),dLng=rad(lng2-lng1);
  const a=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLng/2)**2;
  return Math.round(2*R*Math.asin(Math.sqrt(a)));
 }
-const fmtDist=m=>m<1000?(m+' m · 步行約 '+Math.max(1,Math.round(m/80))+' 分'):((m/1000).toFixed(1)+' km');
+const fmtDist=m=>m<1000?m+' m':(m/1000).toFixed(1)+' km';
 function allMapPoints(){
  const pts=[];
  const scById=new Map((mapData.schoolCoords||[]).map(x=>[x.id,x]));
  for(const s of langSchools){const c=scById.get(s.id);if(c)pts.push({key:'lang:'+s.id,kind:'lang',title:s.name,sub:s.area+' · '+s.station,lat:c.lat,lng:c.lng,address:c.address,note:c.note,raw:s,coord:c})}
- for(const cp of (mapData.campuses||[]))pts.push({key:'uni:'+cp.id,kind:'uni',title:cp.school+'（'+cp.campus+'）',sub:cp.units,lat:cp.lat,lng:cp.lng,address:cp.address,note:cp.station+'。'+cp.note,raw:cp});
+ for(const cp of (mapData.campuses||[]))pts.push({key:'uni:'+cp.id,kind:'uni',title:cp.school+'（'+cp.campus+'）',sub:cp.units,lat:cp.lat,lng:cp.lng,address:cp.address,note:cp.station+' '+cp.note,raw:cp});
  for(const j of (mapData.juku||[]))pts.push({key:'juku:'+j.id,kind:'juku',title:j.name,sub:j.area+' · '+j.station,lat:j.lat,lng:j.lng,address:j.address,note:j.note,raw:j});
  for(const st of (mapData.stations||[]))pts.push({key:'station:'+st.id,kind:'station',title:st.name,sub:st.lines,lat:st.lat,lng:st.lng,address:'',note:st.lines,raw:st});
  for(const sp of (mapData.shopping||[]))pts.push({key:'shopping:'+sp.id,kind:'shopping',title:sp.name,sub:sp.area,lat:sp.lat,lng:sp.lng,address:'',note:sp.note,raw:sp});
  for(const ac of (mapData.areaCoords||[])){const ar=areaByName.get(areas.find(x=>x.id===ac.id)?.name);if(ar)pts.push({key:'area:'+ac.id,kind:'area',title:'生活圈：'+ar.name,sub:'私塾 '+stars(ar.jukuDensity)+' · 治安 '+stars(ar.safety)+' · 月租 '+ar.rent,lat:ac.lat,lng:ac.lng,address:'',note:ar.summary+' '+ar.commute,raw:ar})}
- return pts;
+ return pts.concat(extraPoints());
 }
 const LANG_SHORT={
  'isi-baba':'ISI 高田馬場','human-tokyo':'修曼東京','sendagaya':'千駄谷',
@@ -486,7 +491,7 @@ function markerSvg(color,fav,kind,labelText=''){
   return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg),scaledSize:new google.maps.Size(18,18),anchor:new google.maps.Point(9,9)};
  }
  const r=kind==='uni'?12:11,size=r*2+6,c=size/2;
- const ch=kind==='lang'?'語':kind==='uni'?'大':kind==='area'?'圈':'';
+ const ch=kind==='lang'?'語':kind==='uni'?'大':kind==='area'?'圈':({mine:'我',exam:'考',dorm:'宿'}[kind]||'');
  const ring=kind==='uni'?'<circle cx="'+c+'" cy="'+c+'" r="'+(r-2.5)+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>':kind==='area'?'<circle cx="'+c+'" cy="'+c+'" r="'+(r-2.5)+'" fill="none" stroke="#fff" stroke-width="1.3" stroke-dasharray="2 2"/>':'';
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'"><circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="'+color+'" stroke="#fff" stroke-width="2.2"/>'+ring+'<text x="'+c+'" y="'+(c+4)+'" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,\'PingFang TC\',sans-serif">'+ch+'</text></svg>';
  return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg),scaledSize:new google.maps.Size(size,size),anchor:new google.maps.Point(c,c)};
@@ -507,32 +512,20 @@ function loadGoogleMaps(key){
  return gmapLoadPromise;
 }
 function renderMapError(msg){
- const stage=q('#gmap');if(!stage)return;
- stage.innerHTML='<div class="map-fallback"><p class="warn">'+msg+'</p><p>下方仍可瀏覽所有語言學校、大學理工校區、私塾與車站清單並直接開啟 Google 地圖。</p></div>';
+ if(!q('#gmap'))return;
+ gmap=null;
+ q('#gmap').innerHTML='<div class="map-fallback"><h3>地圖暫時無法使用</h3><p>'+msg+'</p><p>仍可搜尋、收藏、編輯地點與比較直線距離。</p><div id="fallbackList"></div></div>';
+ fallbackList();
 }
 function pointInfoHtml(pt){
- const layerColor=Object.fromEntries(MAP_LAYERS.map(([k,l])=>[k,l]));
- const acts=[`<a target="_blank" rel="noopener" href="${gmapsLink(pt.lat,pt.lng)}">Google 地圖</a>`,`<a target="_blank" rel="noopener" href="${streetViewLink(pt.lat,pt.lng)}">街景</a>`];
- let body='<p>'+esc(pt.sub)+'</p>';
- if(pt.kind==='lang'){
-  const s=pt.raw,fav=state.schoolFavs.includes(s.id),cmp=schoolComp.includes(s.id);
-  body+='<p>加權 '+weightedScore(s)+' 分 · 9 個月約 '+yen(s.tuition.nineMonthEst)+'</p>'+(pt.address?'<p><small>'+esc(pt.address)+'</small></p>':'')+'<p><small>'+esc(pt.note)+'</small></p>';
-  acts.unshift(btn('sfav',s.id,fav?'已收藏':'收藏',fav),btn('scompare',s.id,cmp?'移出比較':'加入比較',cmp),btn('goto','schools','語校評比'));
- }else if(pt.kind==='uni'){
-  const r=primaryUniRoute(pt.raw.school),fav=isPointFav(pt),t=tuitionBy.get(pt.raw.school);
-  body+=(t?'<p>學費 '+yen(t.annual)+'／年 · 四年約 '+yen(fourYear(t))+'</p>':'')+'<p><small>'+esc(pt.address)+'</small></p><p><small>'+esc(pt.note)+'</small></p>';
-  if(r)acts.unshift(btn('fav',r.id,fav?'已收藏主途徑':'收藏主途徑',fav),btn('detail',r.id,'入試詳表'));
- }else{
-  body+=(pt.address?'<p><small>'+esc(pt.address)+'</small></p>':'')+'<p><small>'+esc(pt.note)+'</small></p>';
- }
- return '<div class="iw"><h4>'+esc(pt.title)+'</h4><p><small>'+esc(layerColor[pt.kind]||'')+'</small></p>'+body+'<div class="iw-acts">'+acts.join('')+'</div></div>';
+ return '<div class="iw"><h4>'+esc(pt.title)+'</h4>'+btn('atlasStar',pt.key,isPointFav(pt)?'★ 已收藏':'☆ 收藏地點')+'</div>';
 }
 function updateCircle(pt){
  if(!gmap||!window.google?.maps)return;
- if(!pt||(pt.kind!=='lang'&&pt.kind!=='uni')||!mapState.circleOn){if(gmapCircle)gmapCircle.setMap(null);return}
+ if(!gmap||!located(pt)||!mapState.circleOn){if(gmapCircle)gmapCircle.setMap(null);return}
  if(!gmapCircle)gmapCircle=new google.maps.Circle({strokeColor:'#182f49',strokeOpacity:0.85,strokeWeight:2,fillColor:'#5086a6',fillOpacity:0.12,clickable:false});
  gmapCircle.setCenter({lat:pt.lat,lng:pt.lng});
- gmapCircle.setRadius(2000);
+ gmapCircle.setRadius(atlas.radius);
  gmapCircle.setMap(gmap);
 }
 function refreshMarkerIcons(){
@@ -540,17 +533,13 @@ function refreshMarkerIcons(){
  for(const pt of allMapPoints()){
   const mk=mapMarkers.get(pt.key);if(!mk)continue;
   const fav=isPointFav(pt);
-  mk.setIcon(markerSvg(colorBy[pt.kind],fav,pt.kind,fav?shortPointName(pt):''));
+  mk.setIcon(markerSvg(colorBy[pt.kind],fav,pt.kind,fav?shortPointName(pt).slice(0,18):''));
   mk.setZIndex(fav?400:pt.kind==='uni'||pt.kind==='lang'?200:100);
  }
 }
 function syncMarkerVisibility(){
  const z=gmap?.getZoom()??12;
- for(const pt of allMapPoints()){
-  const mk=mapMarkers.get(pt.key);if(!mk)continue;
-  const on=mapState.layers[pt.kind]&&(z>=(LAYER_MIN_ZOOM[pt.kind]||0)||mapState.selectedKey===pt.key);
-  mk.setMap(gmap&&on?gmap:null);
- }
+ clusterPoints(z);
  document.querySelectorAll('button[data-action="maplayer"]').forEach(b=>{
   const k=b.dataset.id,minZ=LAYER_MIN_ZOOM[k]||0;
   b.classList.toggle('auto-dim',Boolean(mapState.layers[k]&&z<minZ));
@@ -564,27 +553,11 @@ function setMapStyle(style){
  document.querySelectorAll('button[data-action="mapstyle"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===mapState.style));
  if(gmap)gmap.setOptions({styles:mapState.style==='paper'?PAPER_MAP_STYLES:null});
 }
-function readPlacesCache(cacheKey){
- try{
-  const db=JSON.parse(localStorage.getItem(PLACES_CACHE_STORE)||'{}'),hit=db[cacheKey];
-  if(hit&&Date.now()-hit.ts<PLACES_TTL)return hit.items;
- }catch{}
- return null;
-}
-function writePlacesCache(cacheKey,items){
- try{
-  const db=JSON.parse(localStorage.getItem(PLACES_CACHE_STORE)||'{}');
-  db[cacheKey]={ts:Date.now(),items};
-  const keys=Object.keys(db);
-  if(keys.length>60)keys.sort((a,b)=>db[a].ts-db[b].ts).slice(0,keys.length-60).forEach(k=>delete db[k]);
-  localStorage.setItem(PLACES_CACHE_STORE,JSON.stringify(db));
- }catch{}
-}
 function clearNearbyMarkers(){while(nearbyMarkers.length)nearbyMarkers.pop().setMap(null)}
 function plotNearby(items,pt){
  clearNearbyMarkers();
  const listEl=q('#nearbyList');if(!listEl)return;
- if(!items.length){listEl.innerHTML='<p class="muted">此類別 2 km 內未查到結果。</p>';return}
+ if(!items.length){listEl.innerHTML='<p class="muted">此類別 所選範圍內未查到結果。</p>';return}
  listEl.innerHTML=items.map((x,i)=>'<button type="button" class="nearby-item" data-nearby="'+i+'"><b>'+esc(x.name)+'</b><small>'+(x.rating?'★ '+x.rating+(x.count?' ('+x.count+')':''):'尚無評分')+' · '+fmtDist(distMeters(pt.lat,pt.lng,x.lat,x.lng))+'</small><small>'+esc(x.hours||x.address||'')+'</small></button>').join('');
  if(!gmap||!window.google?.maps)return;
  items.forEach((x,i)=>{
@@ -603,29 +576,23 @@ function plotNearby(items,pt){
  });
 }
 async function queryNearbyPlaces(pt){
+ const request=++nearRequest;
  const listEl=q('#nearbyList'),statEl=q('#nearbyStatus');
  if(!listEl||!pt)return;
  const cat=NEARBY_CATS.find(c=>c[0]===mapState.nearbyCat)||NEARBY_CATS[0];
- const cacheKey=pt.key+':'+cat[0];
- const cached=readPlacesCache(cacheKey);
- if(cached){
-  if(statEl)statEl.textContent='已載入瀏覽器快取（不重複耗費額度）';
-  plotNearby(cached,pt);
-  return;
- }
  if(!gmap||!window.google?.maps?.importLibrary){
-  listEl.innerHTML='<p class="muted">地圖載入後即可即時查詢 2 km 內的'+esc(cat[1])+'。</p>';
+  listEl.innerHTML='<p class="muted">地圖載入後即可即時查詢 所選範圍內的'+esc(cat[1])+'。</p>';
   return;
  }
- if(statEl)statEl.textContent='正在向 Google 查詢 2 km 內的'+cat[1]+'…';
+ if(statEl)statEl.textContent='正在向 Google 查詢 所選範圍內的'+cat[1]+'…';
  listEl.innerHTML='';
  try{
   const {Place}=await google.maps.importLibrary('places');
   const {places}=await Place.searchNearby({
    fields:['displayName','location','rating','userRatingCount','regularOpeningHours','formattedAddress','googleMapsURI'],
-   locationRestriction:{center:{lat:pt.lat,lng:pt.lng},radius:2000},
+   locationRestriction:{center:{lat:pt.lat,lng:pt.lng},radius:atlas.radius},
    includedPrimaryTypes:cat[2],
-   maxResultCount:12,
+   maxResultCount:20,
    language:'zh-TW'
   });
   const dayIdx=(new Date().getDay()+6)%7;
@@ -634,55 +601,18 @@ async function queryNearbyPlaces(pt){
    const hours=p.regularOpeningHours?.weekdayDescriptions?.[dayIdx]||'';
    return {name:p.displayName||'未命名地點',lat,lng,rating:p.rating||null,count:p.userRatingCount||0,hours,address:p.formattedAddress||'',url:p.googleMapsURI||gmapsLink(lat,lng)};
   }).sort((a,b)=>distMeters(pt.lat,pt.lng,a.lat,a.lng)-distMeters(pt.lat,pt.lng,b.lat,b.lng));
-  writePlacesCache(cacheKey,items);
-  if(statEl)statEl.textContent='Google 即時回傳 '+items.length+' 筆（已暫存 7 天）';
+  if(!listEl.isConnected||request!==nearRequest)return;
+  if(statEl)statEl.textContent='Google 即時回傳 '+items.length+' 筆 · 直線距離';
   plotNearby(items,pt);
  }catch(err){
+  if(!listEl.isConnected||request!==nearRequest)return;
   clearNearbyMarkers();
   const msg=String(err?.message||err||'');
   if(statEl)statEl.textContent='即時查詢失敗';
   listEl.innerHTML='<p class="warn">無法向 Google 查詢周邊店家：'+esc(msg||'權限不足')+'<br>請確認 Google Cloud 主控台已啟用「<b>Places API (New)</b>」，且此金鑰的「API 限制」已勾選「<b>Places API (New)</b>」。</p>';
  }
 }
-function renderMapSide(pt){
- const side=q('#mapSide');if(!side)return;
- if(!pt){
-  side.innerHTML='<div class="map-card"><h3>點選語校或大學校區</h3><p class="muted">點擊地圖上的語言學校或大學理工校區，即可畫出 <b>2 km 步行圈</b>（約 25 分鐘），查看周邊私塾・車站・商業街，並向 Google 即時查詢 2 km 內的超市、便利店、藥妝、餐廳與景點。</p></div>';
-  return;
- }
- const pts=allMapPoints();
- const curated=pts.filter(x=>x.kind==='juku'||x.kind==='station'||x.kind==='shopping').map(x=>({...x,d:distMeters(pt.lat,pt.lng,x.lat,x.lng)})).filter(x=>x.d<=2500).sort((a,b)=>a.d-b.d);
- const fav=isPointFav(pt),r=pt.kind==='uni'?primaryUniRoute(pt.raw.school):null;
- const circleCtrl=(pt.kind==='lang'||pt.kind==='uni')?btn('mapcircle','',mapState.circleOn?'隱藏 2 km 步行圈':'顯示 2 km 步行圈',mapState.circleOn):'';
- const cardActs=[
-  pt.kind==='lang'?btn('sfav',pt.raw.id,fav?'已收藏':'收藏',fav):r?btn('fav',r.id,fav?'已收藏主途徑':'收藏主途徑',fav):'',
-  pt.kind==='lang'?btn('scompare',pt.raw.id,schoolComp.includes(pt.raw.id)?'移出比較':'加入比較',schoolComp.includes(pt.raw.id)):r?btn('detail',r.id,'入試詳表'):'',
-  circleCtrl,
-  '<a class="btn" target="_blank" rel="noopener" href="'+gmapsLink(pt.lat,pt.lng)+'">Google 地圖</a>',
-  '<a class="btn" target="_blank" rel="noopener" href="'+streetViewLink(pt.lat,pt.lng)+'">街景</a>'
- ].filter(Boolean).join('');
- const curatedHtml=curated.length?'<div class="curated-mini">'+curated.map(x=>'<button type="button" class="curated-row" data-action="focuspoint" data-id="'+esc(x.key)+'"><span>'+esc(x.title)+'</span><small>'+fmtDist(x.d)+'</small></button>').join('')+'</div>':'<p class="muted">2.5 km 內無自整核心設施（可能位於東京圈外）。</p>';
- const nearbyBlock=(pt.kind==='lang'||pt.kind==='uni')?('<div class="map-card"><h3>Google 即時查 2 km 生活圈</h3><div class="nearby-cats">'+NEARBY_CATS.map(([k,label])=>btn('nearbycat',k,label,mapState.nearbyCat===k)).join('')+'</div><small id="nearbyStatus" class="muted"></small><div id="nearbyList" class="nearby-list"></div></div>'):'';
- side.innerHTML='<div class="map-card"><h3>'+esc(pt.title)+'</h3><p>'+esc(pt.sub)+'</p>'+(pt.address?'<p><small>'+esc(pt.address)+'</small></p>':'')+'<p><small>'+esc(pt.note)+'</small></p><div class="actions">'+cardActs+'</div></div>'
- +'<div class="map-card"><h3>已整理私塾・車站・商業街（2.5 km 內）</h3>'+curatedHtml+'</div>'
- +nearbyBlock;
- if(pt.kind==='lang'||pt.kind==='uni')queryNearbyPlaces(pt);
-}
-function focusMapPoint(ptKey){
- const pt=allMapPoints().find(x=>x.key===ptKey);if(!pt)return;
- mapState.selectedKey=ptKey;
- const selEl=q('#mapFocus');if(selEl)selEl.value=ptKey;
- if(gmap){
-  const mk=mapMarkers.get(ptKey);
-  if(mk&&!mapState.layers[pt.kind]){mapState.layers[pt.kind]=true;mk.setMap(gmap);document.querySelector('button[data-action="maplayer"][data-id="'+pt.kind+'"]')?.setAttribute('aria-pressed','true')}
-  gmap.panTo({lat:pt.lat,lng:pt.lng});
-  if((gmap.getZoom()||0)<13)gmap.setZoom(14);
-  syncMarkerVisibility();
-  if(mk){gmapInfo.setContent(pointInfoHtml(pt));gmapInfo.open(gmap,mk)}
-  updateCircle(pt);
- }
- renderMapSide(pt);
-}
+/*atlas*/
 function setMapRegion(region){
  mapState.region=region;
  document.querySelectorAll('button[data-action="mapregion"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===region));
@@ -697,87 +627,38 @@ function setMapRegion(region){
 async function initGoogleMap(){
  const stage=q('#gmap');if(!stage)return;
  if(location.protocol==='file:'){
-  const url=mapData.config?.onlineUrl||'https://ronaldliu0714.github.io/japan-stem-2028/#map';
-  stage.innerHTML='<div class="map-fallback"><h3>請到線上版查看互動地圖</h3><p>下載的離線 HTML 沒有網址來源，Google API 金鑰安全限制會拒絕載入地圖與即時查詢。</p><p><a class="btn" target="_blank" rel="noopener" href="'+esc(url)+'">前往 GitHub Pages 線上版地圖 →</a></p><p class="muted">離線環境仍可瀏覽下方所有 '+langSchools.length+' 所語校、'+(mapData.campuses||[]).length+' 個大學理工校區、私塾與車站的 Google 地圖連結。</p></div>';
-  return;
+  renderMapError('離線檔案只顯示清單。請在線上版開啟底圖。');return;
  }
  const key=getApiKey();
  if(!key){renderMapError('尚未設定 Google Maps API 金鑰，請在上方展開「API 金鑰設定」輸入。');return}
  try{
   await loadGoogleMaps(key);
-  if(gmapAuthError)return;
+  if(stage!==q('#gmap'))return;
+  if(gmapAuthError)return renderMapError('此網址未取得底圖權限。');
   const {Map}=await google.maps.importLibrary('maps');
+  if(stage!==q('#gmap')||gmapAuthError)return;
   stage.innerHTML='';
   gmap=new Map(stage,{center:{lat:35.706,lng:139.718},zoom:12,mapTypeControl:false,streetViewControl:true,fullscreenControl:true,styles:mapState.style==='paper'?PAPER_MAP_STYLES:null});
   gmapInfo=new google.maps.InfoWindow();
   mapMarkers.clear();nearbyMarkers.length=0;gmapCircle=null;
-  const colorBy=Object.fromEntries(MAP_LAYERS.map(([k,,c])=>[k,c]));
-  for(const pt of allMapPoints()){
-   const fav=isPointFav(pt);
-   const mk=new google.maps.Marker({
-    position:{lat:pt.lat,lng:pt.lng},
-    map:null,
-    title:pt.title,
-    icon:markerSvg(colorBy[pt.kind],fav,pt.kind,fav?shortPointName(pt):''),
-    zIndex:fav?400:pt.kind==='uni'||pt.kind==='lang'?200:100
-   });
-   mk.addListener('click',()=>{
-    mapState.selectedKey=pt.key;
-    const selEl=q('#mapFocus');if(selEl&&(pt.kind==='lang'||pt.kind==='uni'))selEl.value=pt.key;
-    gmapInfo.setContent(pointInfoHtml(pt));
-    gmapInfo.open(gmap,mk);
-    if(pt.kind==='lang'||pt.kind==='uni'){updateCircle(pt);renderMapSide(pt)}
-    else renderMapSide(pt);
-   });
-   mapMarkers.set(pt.key,mk);
-  }
+  rebuildPins();
+  gmap.addListener('click',e=>{if(atlas.pick&&e.latLng)finishPick(e.latLng.toJSON())});
   gmap.addListener('zoom_changed',syncMarkerVisibility);
+  gmap.addListener('projection_changed',syncMarkerVisibility);
   if(mapState.region==='japan')setMapRegion('japan');
   syncMarkerVisibility();
-  if(mapState.selectedKey)focusMapPoint(mapState.selectedKey);
+  if(mapState.selectedKey&&q('[data-action=atlasTo]'))focusMapPoint(mapState.selectedKey);
  }catch(err){
   renderMapError('Google 地圖載入失敗：'+esc(err?.message||String(err)));
  }
 }
-function mapDirectoryHtml(){
- const pts=allMapPoints();
- const row=pt=>'<div class="event"><b>'+esc(pt.kind==='uni'?pt.raw.school:pt.kind==='lang'?pt.raw.area:pt.sub)+'</b><div><b>'+esc(pt.title)+'</b>'+(pt.address?'<br><small>'+esc(pt.address)+'</small>':'')+'<br><small>'+esc(pt.note)+'</small><div class="actions">'+(location.protocol!=='file:'?btn('focuspoint',pt.key,'地圖定位'):'')+'<a class="btn" target="_blank" rel="noopener" href="'+gmapsLink(pt.lat,pt.lng)+'">Google 地圖</a><a class="btn" target="_blank" rel="noopener" href="'+streetViewLink(pt.lat,pt.lng)+'">街景</a></div></div></div>';
- const langs=pts.filter(p=>p.kind==='lang'),unis=pts.filter(p=>p.kind==='uni'),jukus=pts.filter(p=>p.kind==='juku'),stShops=pts.filter(p=>p.kind==='station'||p.kind==='shopping');
- const groups=[
-  ['東京語言學校（'+langs.length+' 所）',langs],
-  ['大學理工校區（'+schools.length+' 校 · '+unis.length+' 個校區）',unis],
-  ['主流理科私塾（'+jukus.length+' 處）',jukus],
-  ['重點車站與商業街（'+stShops.length+' 處）',stShops]
- ];
- return '<div class="map-directory">'+groups.map(([title,list],idx)=>'<details '+(idx===0?'open':'')+'><summary>'+title+'</summary>'+list.map(row).join('')+'</details>').join('')+'</div>';
-}
-function layerBadgeHtml(k,c,ch){
- if(k==='nearby')return '<i class="layer-dot" style="background:'+c+'"></i>';
- if(k==='juku'||k==='station')return '<i class="layer-badge sq" style="background:'+c+'">'+ch+'</i>';
- if(k==='shopping')return '<i class="layer-badge dia" style="background:'+c+'"><b>'+ch+'</b></i>';
- return '<i class="layer-badge" style="background:'+c+'">'+ch+'</i>';
-}
-function mapPage(){
- const pts=allMapPoints(),langs=pts.filter(p=>p.kind==='lang'),unis=pts.filter(p=>p.kind==='uni');
- const key=getApiKey(),masked=key?(key.slice(0,8)+'…'+key.slice(-4)):'未設定';
- view.innerHTML=section('東京・日本升學地圖（方案 C2）','語校、大學理工校區、主流私塾與車站由專案實測座標整理；點選語校或大學即可畫出 2 km 步行圈（約 25 分鐘），並即時向 Google 查詢周邊生活設施。')
- +'<div class="map-bar"><div class="map-group"><div class="actions">'+btn('mapregion','tokyo','東京視角',mapState.region==='tokyo')+btn('mapregion','japan','全國視角',mapState.region==='japan')+'</div><span class="map-sep" aria-hidden="true"></span><div class="actions">'+btn('mapstyle','paper','和紙手帖風',mapState.style==='paper')+btn('mapstyle','default','Google 原生',mapState.style==='default')+'</div></div>'
- +'<select id="mapFocus" aria-label="快速定位學校或校區"><option value="">快速定位語校或大學校區…</option><optgroup label="東京語言學校 ('+langs.length+')">'+langs.map(p=>'<option value="'+esc(p.key)+'" '+(mapState.selectedKey===p.key?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</optgroup><optgroup label="大學理工校區 ('+unis.length+')">'+unis.map(p=>'<option value="'+esc(p.key)+'" '+(mapState.selectedKey===p.key?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</optgroup></select></div>'
- +'<div class="map-layers" role="group" aria-label="地圖圖層開關">'+MAP_LAYERS.map(([k,label,c,ch])=>'<button type="button" class="layer-btn" data-action="maplayer" data-id="'+k+'" aria-pressed="'+mapState.layers[k]+'">'+layerBadgeHtml(k,c,ch)+label+'</button>').join('')+'<span class="layer-btn"><i class="layer-dot star"></i>外框星號＋校名＝已收藏</span><span id="zoomHint"></span></div>'
- +'<div class="map-shell"><div class="map-stage"><div id="gmap"><div class="map-fallback">載入地圖中…</div></div></div><aside id="mapSide" class="map-side"></aside></div>'
- +'<details class="map-keybox"><summary>Google Maps API 金鑰設定（目前使用：'+esc(masked)+'）</summary><p>此金鑰受限於你的 GitHub Pages 網域；如要在本機測試或更換金鑰，可在此暫時覆寫（僅存於此瀏覽器）。</p><div class="map-keyrow"><input id="gmapKeyInput" type="text" placeholder="輸入自訂 Google Maps API Key" value=""><button type="button" data-action="savekey">套用並重載地圖</button><button type="button" data-action="resetkey">恢復預設金鑰</button></div></details>'
- +mapDirectoryHtml();
- renderMapSide(pts.find(p=>p.key===mapState.selectedKey)||null);
- initGoogleMap();
-}
-
 /* ---------- 路由與事件 ---------- */
 function renderNav(){
  const countFor=id=>id==='saved'?state.favorites.length:id==='details'?comp.length:0;
  nav.innerHTML=NAV_GROUPS.map(([label,ids])=>'<span class="nav-label">'+label+'</span>'+ids.map(id=>{const c=countFor(id);return '<button data-action="goto" data-id="'+id+'" aria-pressed="'+(id===tab)+'"><span>'+esc(tabs[id])+'</span>'+(c?'<span class="nav-badge">'+c+'</span>':'')+'</button>'}).join('')).join('');
 }
 function newsPage(){view.innerHTML=section('2028 招生動態','彙整目前官方已公告或預告之 2028 年 4 月入學資訊。')+'<div class="grid">'+routes.filter(r=>r.year===2028).map(card).join('')+'</div>'}
-function render(){tab=location.hash==='#news'?'news':Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'home';window.scrollTo(0,0);renderNav();view.oninput=null;if(tab!=='map'){gmap=null;gmapCircle=null}({news:newsPage,home:dashboard,stats:statsPage,docs:docsPage,overview:indexPage,details,schedule,eju,schools:schoolsPage,map:mapPage,saved,sources})[tab]();if(tab==='details'&&focusId)q('#rec-'+focusId)?.scrollIntoView({block:'start'})}
+function render(){tab=location.hash==='#news'?'news':Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'home';window.scrollTo(0,0);renderNav();view.oninput=null;if(tab!=='map'){gmap=null;gmapCircle=null;atlas.pick=null;nearRequest++}({news:newsPage,home:dashboard,stats:statsPage,docs:docsPage,overview:indexPage,details,schedule,eju,schools:schoolsPage,map:mapPage,saved,sources})[tab]();if(tab==='details'&&focusId)q('#rec-'+focusId)?.scrollIntoView({block:'start'})}
 function go(next){if(tab===next)render();else location.hash=next}
 function syncTagButtons(){document.querySelectorAll('button[data-action="tag"]').forEach(b=>b.setAttribute('aria-pressed',selTags.has(b.dataset.id)));view.oninput?.()}
 document.addEventListener('click',e=>{
@@ -800,10 +681,9 @@ document.addEventListener('click',e=>{
  case 'ics':exportIcs();break;
  case 'mapregion':setMapRegion(id);break;
  case 'mapstyle':setMapStyle(id);break;
- case 'maplayer':{mapState.layers[id]=!mapState.layers[id];const on=mapState.layers[id];b.setAttribute('aria-pressed',on);if(id==='nearby')nearbyMarkers.forEach(m=>m.setMap(on?gmap:null));else syncMarkerVisibility();break}
+ case 'maplayer':{atlas.mode='探索';updateModes();mapState.layers[id]=!mapState.layers[id];const on=mapState.layers[id];b.setAttribute('aria-pressed',on);if(id==='nearby')nearbyMarkers.forEach(m=>m.setMap(on?gmap:null));else syncMarkerVisibility();fallbackList();break}
  case 'focuspoint':focusMapPoint(id);q('#gmap')?.scrollIntoView({behavior:'smooth',block:'nearest'});break;
  case 'mapcircle':{mapState.circleOn=!mapState.circleOn;const pt=allMapPoints().find(x=>x.key===mapState.selectedKey);updateCircle(pt);renderMapSide(pt);break}
- case 'nearbycat':{mapState.nearbyCat=id;const pt=allMapPoints().find(x=>x.key===mapState.selectedKey);renderMapSide(pt);break}
  case 'savekey':{const v=q('#gmapKeyInput')?.value.trim();if(!v){notice('請輸入 API Key');break}try{localStorage.setItem(GM_KEY_STORE,v)}catch{}gmapLoadPromise=null;gmapLoadedKey='';mapPage();notice('已套用自訂金鑰');break}
  case 'resetkey':{try{localStorage.removeItem(GM_KEY_STORE)}catch{}gmapLoadPromise=null;gmapLoadedKey='';mapPage();notice('已恢復預設金鑰');break}
  case 'preset':{const p=WEIGHT_PRESETS.find(x=>x[0]===id);if(!p)break;state.schoolWeights={...p[1]};persist();for(const [k,v] of Object.entries(state.schoolWeights)){const inp=q('[data-weight="'+k+'"]'),lbl=q('[data-wval="'+k+'"]');if(inp)inp.value=v;if(lbl)lbl.textContent=v}view.oninput?.();break}
@@ -817,7 +697,7 @@ document.addEventListener('click',e=>{
  }});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='mobileCompare'){mobileId=t.value;details()}
- else if(t.id==='mapFocus'&&t.value){focusMapPoint(t.value)}
+
  else if(t.id==='budgetSchool'||t.id==='budgetUni'){state.budgetPick={school:q('#budgetSchool').value,uni:q('#budgetUni').value};persist();const box=q('#budgetSchool')?.closest('.budget-box');if(box)box.outerHTML=budgetHtml()}
  else if(t.dataset.calDone){toggleEventDone(t.dataset.calDone,t.checked)}
  else if(t.id==='calJumpMonth'&&t.value){handleCalendarAction('cal-month',t.value)}

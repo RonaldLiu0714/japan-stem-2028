@@ -1,0 +1,1127 @@
+{
+  "exam": [
+    {
+      "name": "酪農学園大学",
+      "address": "北海道江別市文京台緑町582番地",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/19/01_j_rakuno.pdf",
+      "note": "歷年考場（C1号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "a385f85584b3",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "東北学院大学 土樋キャンパス",
+      "address": "宮城県仙台市青葉区土樋1-3-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/19/02_j_tohoku.pdf",
+      "note": "歷年考場（6号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "14673c00abb6",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "上武大学 高崎キャンパス",
+      "address": "群馬県高崎市新町270-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/03_j_jobu.pdf",
+      "note": "歷年考場（3号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "4c89cc299314",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "駿河台大学",
+      "address": "埼玉県飯能市阿須698",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/04_j_surugadai.pdf",
+      "note": "歷年考場（講義棟）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "83aa2559c8bb",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "西武文理大学",
+      "address": "埼玉県狭山市柏原新田311-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/05_j_seibubunri.pdf",
+      "note": "歷年考場（2号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "1b8e55ca0000",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "千葉大学 西千葉キャンパス",
+      "address": "千葉県千葉市稲毛区弥生町1-33",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/06_j_chiba.pdf",
+      "note": "歷年考場（総合校舎4号棟）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 35.625977,
+      "lng": 140.103653,
+      "id": "1053fdca1b6b",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "学習院大学 目白キャンパス",
+      "address": "東京都豊島区目白1-5-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/07_j_gakushuin.pdf",
+      "note": "歷年考場（西2号館、西5号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "b91bec282c76",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "慶應義塾大学 三田キャンパス",
+      "address": "東京都港区三田2-15-45",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/19/08_j_keio.pdf",
+      "note": "歷年考場（西校舎）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "e0e4f2e16839",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "国士舘大学 世田谷キャンパス",
+      "address": "東京都世田谷区世田谷4-28-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/09_j_kokushikan.pdf",
+      "note": "歷年考場（梅ヶ丘校舎34号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "e5b4720d5056",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "駒澤大学 駒沢キャンパス",
+      "address": "東京都世田谷区駒沢1-23-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/10_j_komazawa.pdf",
+      "note": "歷年考場（1号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "60e045fc9196",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "大正大学",
+      "address": "東京都豊島区西巣鴨3-20-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/11_j_taisho.pdf",
+      "note": "歷年考場（10号館（教育棟））。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "1d1337c4373a",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "日本大学文理学部",
+      "address": "東京都世田谷区桜上水3-25-40",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/19/12_j_nihondaigaku.pdf",
+      "note": "歷年考場（3号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "efce030eda87",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "法政大学 市ケ谷キャンパス",
+      "address": "東京都千代田区富士見2-17-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/13_j_hosei.pdf",
+      "note": "歷年考場（富士見ゲート、外濠校舎）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "51f2c1d28573",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "明治大学 駿河台キャンパス",
+      "address": "東京都千代田区神田駿河台1-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/14_j_meiji.pdf",
+      "note": "歷年考場（リバティタワー）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "57b87d9ba67f",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "早稲田大学 早稲田キャンパス",
+      "address": "東京都新宿区西早稲田1-6-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/15_j_waseda.pdf",
+      "note": "歷年考場（15号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "e3812b7095b9",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "東京外国語大学 府中キャンパス",
+      "address": "東京都府中市朝日町3-11-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/19/16_j_gaikokugo.pdf",
+      "note": "歷年考場。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "ac72bca3188b",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "東京農工大学 小金井キャンパス",
+      "address": "東京都小金井市中町2-24-16",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/19/17_j_noko.pdf",
+      "note": "歷年考場（工学部講義棟、13号館）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 35.697739,
+      "lng": 139.518295,
+      "id": "e100c59a8e90",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "一橋大学 国立キャンパス",
+      "address": "東京都国立市中2-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/18_j_hitotsubashi.pdf",
+      "note": "歷年考場（西キャンパス本館、東1号館、東2号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "7fe3b0f08913",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "明治学院大学 横浜キャンパス",
+      "address": "神奈川県横浜市戸塚区上倉田町1518",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/19_j_meijigakuin.pdf",
+      "note": "歷年考場（6号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "0cb9a8570bad",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "金沢大学 角間キャンパス",
+      "address": "石川県金沢市角間町",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/20_j_kanazawa.pdf",
+      "note": "歷年考場（総合教育講義棟）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 36.545948,
+      "lng": 136.709442,
+      "id": "a3c56e7b9067",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "静岡県立大学短期大学部",
+      "address": "静岡県静岡市駿河区小鹿2-2-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/19/21_j_shizuoka.pdf",
+      "note": "歷年考場（教育棟）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "5b48420d984e",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "名古屋大学 東山キャンパス",
+      "address": "愛知県名古屋市千種区不老町",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/22_j_nagoya.pdf",
+      "note": "歷年考場（全学教育棟A館）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 35.155655,
+      "lng": 136.964676,
+      "id": "abe490b0de25",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "同志社大学 京田辺キャンパス",
+      "address": "京都府京田辺市多々羅都谷1-3",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/23_j_doshisha.pdf",
+      "note": "歷年考場（知真館2号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "9bb6679bc6bd",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "立命館大学 衣笠キャンパス",
+      "address": "京都府京都市北区等持院北町56-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/24_j_ritsumeikan.pdf",
+      "note": "歷年考場（明学館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "47b6f175da1b",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "大阪大学 豊中キャンパス",
+      "address": "大阪府豊中市待兼山町1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/25_j_osaka.pdf",
+      "note": "歷年考場（全学教育推進機構A棟・B棟・C棟）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 34.807564,
+      "lng": 135.448441,
+      "id": "7c9771461767",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "甲南大学 岡本キャンパス",
+      "address": "兵庫県神戸市東灘区岡本8-9-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/26_j_konan.pdf",
+      "note": "歷年考場（1号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "ab302a3877f4",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "岡山大学 津島キャンパス",
+      "address": "岡山県岡山市北区津島中2-1-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/27_j_okayama.pdf",
+      "note": "歷年考場（一般教育棟A棟）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 34.689598,
+      "lng": 133.922836,
+      "id": "25106690b534",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "高知大学 朝倉キャンパス",
+      "address": "高知県高知市曙町2-5-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/19/28_j_kochi.pdf",
+      "note": "歷年考場（共通教育1号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "812691d5350b",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "九州大学 大橋キャンパス",
+      "address": "福岡県福岡市南区塩原4-9-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/29_j_kyushu.pdf",
+      "note": "歷年考場（3号館、5号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "c415ff072818",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "福岡女子大学",
+      "address": "福岡県福岡市東区香住ケ丘1-1-1",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/18/30_j_fukuokajoshi.pdf",
+      "note": "歷年考場（講義棟、地域連携センター棟）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "f2edc312739b",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "沖縄県立芸術大学 首里当蔵キャンパス",
+      "address": "沖縄県那覇市首里当蔵町1-4",
+      "year": 2026,
+      "session": "EJU 第1回（6月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/05/20/31_j_okigei.pdf",
+      "note": "歷年考場（一般教育棟）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "4afa79551540",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "札幌大学",
+      "address": "北海道札幌市豊平区西岡3条7丁目3番1号",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/01_j_sapporo.pdf",
+      "note": "歷年考場（SUcole）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "fe72bd626323",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "東北福祉大学 仙台駅東口キャンパス",
+      "address": "宮城県仙台市宮城野区榴岡2-5-26",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/02_j_tohoku.pdf",
+      "note": "歷年考場（本館7F）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "59f9eedbc10a",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "高崎健康福祉大学",
+      "address": "群馬県高崎市中大類町37-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/10/05/03_j_takasaki.pdf",
+      "note": "歷年考場（1号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "f88ad3e220c7",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "埼玉大学",
+      "address": "埼玉県さいたま市桜区下大久保255",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/04_j_saitama.pdf",
+      "note": "歷年考場（全学講義棟2号館、全学講義棟3号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "0d8d9a8b08fa",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "千葉大学 西千葉キャンパス",
+      "address": "千葉県千葉市稲毛区弥生町1-33",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/05_j_chiba.pdf",
+      "note": "歷年考場（総合校舎4号館）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 35.625977,
+      "lng": 140.103653,
+      "id": "8a74539b50ec",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "桜美林大学 新宿キャンパス",
+      "address": "東京都新宿区百人町3丁目23-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/06_j_obirin.pdf",
+      "note": "歷年考場（創新館本館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "7ae22bc39d3b",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "上智大学 四谷キャンパス",
+      "address": "東京都千代田区紀尾井町7-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/07_j_jochi.pdf",
+      "note": "歷年考場（6号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "96377b116684",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "専修大学 神田キャンパス",
+      "address": "東京都千代田区神田神保町3-8",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/10/05/08_j_senshu.pdf",
+      "note": "歷年考場（1号館、2号館、3号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "e36a76933eb4",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "大東文化大学 板橋キャンパス",
+      "address": "東京都板橋区高島平1-9-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/09_j_daito.pdf",
+      "note": "歷年考場（1号館、3号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "77edebb5a360",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "拓殖大学 文京キャンパス",
+      "address": "東京都文京区小日向3-4-14",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/10/05/10_j_takushoku.pdf",
+      "note": "歷年考場（C館、E館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "ee3e6c4147fe",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "東京工科大学 蒲田キャンパス",
+      "address": "東京都大田区西蒲田5-23-22",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/11_j_tokyotech.pdf",
+      "note": "歷年考場（3号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "ce676250257a",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "東京大学教養学部 駒場キャンパス",
+      "address": "東京都目黒区駒場3-8-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/12_j_komaba.pdf",
+      "note": "歷年考場（1号館、5号館、7号館、12号館、13号館、講堂）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 35.660641,
+      "lng": 139.683151,
+      "id": "bd86e110c193",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "明治大学 駿河台キャンパス",
+      "address": "東京都千代田区神田駿河台1-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/13_j_meiji.pdf",
+      "note": "歷年考場（リバティタワー）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "70a8941c5473",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "立教大学 池袋キャンパス",
+      "address": "東京都豊島区西池袋3-34-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/14_j_rikkyo.pdf",
+      "note": "歷年考場（5号館A・B・C棟）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "b791e0c10b72",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "創価大学",
+      "address": "東京都八王子市丹木町1-236",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/15_j_soka.pdf",
+      "note": "歷年考場（中央教育棟）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "07fea6b2de20",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "中央大学 多摩キャンパス",
+      "address": "東京都八王子市東中野742-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/16_j_chuo.pdf",
+      "note": "歷年考場（3号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "f8541125c188",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "電気通信大学",
+      "address": "東京都調布市調布ヶ丘1-5-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/17_j_dentsu_1.pdf",
+      "note": "歷年考場（A棟、B棟、C棟・新C棟）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 35.657433,
+      "lng": 139.544327,
+      "id": "07c132cacd7f",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "横浜国立大学",
+      "address": "神奈川県横浜市保土ケ谷区常盤台79-4",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/18_j_yokohama.pdf",
+      "note": "歷年考場（経営学部1号館）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 35.476898,
+      "lng": 139.591476,
+      "id": "f4a3b0eaed70",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "富山大学 五福キャンパス",
+      "address": "富山県富山市五福3190番地",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/19_j_toyama.pdf",
+      "note": "歷年考場（共通教育棟（A棟））。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "65232d586627",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "浜松学院大学短期大学部",
+      "address": "静岡県浜松市中央区住吉2-3-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/20_j_hamamatsu.pdf",
+      "note": "歷年考場（1号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "6a2921a01f85",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "名古屋大学 東山キャンパス",
+      "address": "愛知県名古屋市千種区不老町",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/21_j_nagoya.pdf",
+      "note": "歷年考場（全学教育棟本館）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 35.155655,
+      "lng": 136.964676,
+      "id": "394557061919",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "京都女子大学",
+      "address": "京都府京都市東山区今熊野北日吉町35",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/22_j_kyoto.pdf",
+      "note": "歷年考場（C校舎）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "01a96495cddd",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "立命館大学 衣笠キャンパス",
+      "address": "京都府京都市北区等持院北町56-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/23_j_ritsumeikan.pdf",
+      "note": "歷年考場（明学館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "6083db972244",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "大阪大学 豊中キャンパス",
+      "address": "大阪府豊中市待兼山町1-16",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/24_j_osaka.pdf",
+      "note": "歷年考場（全学教育推進機構A棟・B棟・C棟）。座標僅指校區。實際考場以當期受驗票為準。",
+      "lat": 34.807564,
+      "lng": 135.448441,
+      "id": "dfce35eba70a",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "芦屋大学",
+      "address": "兵庫県芦屋市六麓荘町13-22",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/10/05/25_j_ashiya.pdf",
+      "note": "歷年考場（本館（5号館））。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "83e0d8e7ac57",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "園田学園大学",
+      "address": "兵庫県尼崎市南塚口町7-29-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/10/05/26_j_sonoda.pdf",
+      "note": "歷年考場（1号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "fab8a8984911",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "県立広島大学 広島キャンパス",
+      "address": "広島県広島市南区宇品東一丁目1-71",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/27_j_hiroshima.pdf",
+      "note": "歷年考場（教育研究棟2）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "74eb37ba6c9c",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "高知健康科学大学",
+      "address": "高知県高知市大津乙2500番地2",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/30/28_j_kochi.pdf",
+      "note": "歷年考場（講義棟）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "43d64738bffc",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "九州産業大学",
+      "address": "福岡県福岡市東区松香台2-3-1",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/10/05/29_j_kyushu.pdf",
+      "note": "歷年考場（8号館、12号館）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "18ded907967a",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "琉球大学 千原キャンパス",
+      "address": "沖縄県中頭郡西原町字千原1番地",
+      "year": 2026,
+      "session": "EJU 第2回（11月）",
+      "url": "https://www.jasso.go.jp/ryugaku/eju/examinee/site/__icsFiles/afieldfile/2026/09/29/30_j_ryukyu.pdf",
+      "note": "歷年考場（文系講義棟）。實際考場以當期受驗票為準。",
+      "lat": null,
+      "lng": null,
+      "id": "2a1dce7484c6",
+      "checked": "2026-12-22"
+    }
+  ],
+  "dorm": [
+    {
+      "name": "WISH 國際學生宿舍",
+      "address": "東京都中野区中野4丁目22番3号",
+      "school": "早稻田大學",
+      "fee": 55000,
+      "note": "限學部新生，須書面選考。補助後含水電，另付入寮費及保證金各 ¥60,000、保險與課程等費用。",
+      "url": "https://www.waseda.jp/inst/rlc/student_dormitory/wish/concept/",
+      "id": "649c5b1ed590",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "目白台インターナショナル・ビレッジ",
+      "address": "東京都文京区目白台3-28-6",
+      "school": "東京大學",
+      "fee": 55300,
+      "note": "A、B 型單人房。另付管理費 ¥12,000、水電與網路 ¥15,000，合計每月 ¥82,300。入寮費另計，續住須按年申請。",
+      "url": "https://www.u-tokyo.ac.jp/adm/housing-office/ja/housing/shukusha/mejirodai.html",
+      "id": "abd7daa47840",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "百万遍国際交流会館",
+      "address": "京都市左京区吉田泉殿町1",
+      "school": "京都大學",
+      "fee": 41300,
+      "note": "留學生 G 型單人房，適用於 2026 年 10 月起入學者。另付入館費 ¥5,500、用電、寢具和 Wi-Fi。",
+      "url": "https://kuiso.oc.kyoto-u.ac.jp/housing/hyakumanben/",
+      "id": "28574be9e784",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "ユニバーシティ・ハウス青葉山",
+      "address": "仙台市青葉区荒巻字青葉468-1",
+      "school": "東北大學",
+      "fee": 31600,
+      "note": "單人房。另付月管理費 ¥1,700、寢具、網路及其他費用，入住預收 ¥30,000。",
+      "url": "https://sup.bureau.tohoku.ac.jp/pre-arrival/find-a-place/uh/",
+      "id": "debcf8fec4b7",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "ユニバーシティ・ハウス三条",
+      "address": "仙台市青葉区三条町19-1",
+      "school": "東北大學",
+      "fee": 24400,
+      "note": "A 型單人房另付管理費 ¥2,800／月。B 型房費 ¥24,800，管理費 ¥3,500。入住預收 ¥30,000。",
+      "url": "https://sup.bureau.tohoku.ac.jp/pre-arrival/find-a-place/uh/",
+      "id": "924c9e67804a",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "ユニバーシティ・ハウス三条 II",
+      "address": "仙台市青葉区三条町19-1",
+      "school": "東北大學",
+      "fee": 24800,
+      "note": "12 ㎡ 單人房。另付管理費 ¥2,800／月，入住預收 ¥30,000。",
+      "url": "https://sup.bureau.tohoku.ac.jp/pre-arrival/find-a-place/uh/",
+      "id": "13f2609a083c",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "ユニバーシティ・ハウス三条 III",
+      "address": "仙台市青葉区三条町19-1",
+      "school": "東北大學",
+      "fee": 24800,
+      "note": "15 ㎡ 單人房。另付管理費 ¥1,700／月，入住預收 ¥30,000。",
+      "url": "https://sup.bureau.tohoku.ac.jp/pre-arrival/find-a-place/uh/",
+      "id": "136caa6fb189",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "ユニバーシティ・ハウス長町",
+      "address": "仙台市太白区長町8丁目6-10",
+      "school": "東北大學",
+      "fee": 24800,
+      "note": "單人房。另付管理費 ¥1,700／月及水電，入住預收 ¥30,000。",
+      "url": "https://sup.bureau.tohoku.ac.jp/pre-arrival/find-a-place/uh/",
+      "id": "bc6b8b8e620a",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "ドミトリー1",
+      "address": "福岡市西区大字桑原674",
+      "school": "九州大學",
+      "fee": 18500,
+      "note": "單人房。另付共益費 ¥4,500／月、水電及寢具租金（每半年 ¥7,480）。入住預收 ¥30,000。",
+      "url": "https://www.isc.kyushu-u.ac.jp/intlweb/student/housing/dormitory",
+      "id": "4942b461a3e7",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "ドミトリー2",
+      "address": "福岡市西区大字桑原674",
+      "school": "九州大學",
+      "fee": 25500,
+      "note": "單人房。另付共益費 ¥4,500／月、水電及寢具租金（每半年 ¥7,480）。入住預收 ¥30,000。",
+      "url": "https://www.isc.kyushu-u.ac.jp/intlweb/student/housing/dormitory",
+      "id": "9a6e21cb49d9",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "ドミトリー3",
+      "address": "福岡市西区大字桑原674",
+      "school": "九州大學",
+      "fee": 10000,
+      "note": "另付共益費 ¥4,500／月、水電與網路 ¥9,000／月、寢具租金每半年 ¥7,480。入住預收 ¥30,000。",
+      "url": "https://www.isc.kyushu-u.ac.jp/intlweb/student/housing/dormitory",
+      "id": "300df6ef3647",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "伊都協奏館",
+      "address": "福岡市西区大字桑原522",
+      "school": "九州大學",
+      "fee": 16500,
+      "note": "單人房。另付共益費 ¥4,500／月、水電及寢具租金（每半年 ¥7,480）。入住預收 ¥30,000。",
+      "url": "https://www.isc.kyushu-u.ac.jp/intlweb/student/housing/dormitory",
+      "id": "03bb1ca82ac3",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "刀根山寮",
+      "address": "豊中市待兼山町1-11",
+      "school": "大阪大學",
+      "fee": 8000,
+      "note": "男生宿舍。依大學留學生專頁費率，與日本學生收費不同。",
+      "url": "https://www.osaka-u.ac.jp/en/international/inbound/support/residence.html",
+      "id": "bf3700cbada0",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "清明寮",
+      "address": "豊中市宮山町3-24-1",
+      "school": "大阪大學",
+      "fee": 8000,
+      "note": "男生宿舍。依大學留學生專頁費率，與日本學生收費不同。",
+      "url": "https://www.osaka-u.ac.jp/en/international/inbound/support/residence.html",
+      "id": "cad6eef40bf9",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "吹田留学生会館",
+      "address": "吹田市五月が丘北2-9",
+      "school": "大阪大學",
+      "fee": 12700,
+      "note": "男生宿舍，限在學期間入住。",
+      "url": "https://www.osaka-u.ac.jp/en/international/inbound/support/residence.html",
+      "id": "da0a0c2513d1",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "津雲台国際学生宿舎",
+      "address": "吹田市津雲台3-10-D81",
+      "school": "大阪大學",
+      "fee": 13700,
+      "note": "男女均可申請，最多入住 24 個月。",
+      "url": "https://www.osaka-u.ac.jp/en/international/inbound/support/residence.html",
+      "id": "8439e63ba9d2",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "グローバルビレッジ津雲台 A・B",
+      "address": "吹田市津雲台5-14-1",
+      "school": "大阪大學",
+      "fee": 37400,
+      "note": "合住房型每月 ¥37,400～40,500，最多一年。單人房 ¥56,000，可於在學期間入住。",
+      "url": "https://www.osaka-u.ac.jp/en/international/inbound/support/residence.html",
+      "id": "871eed78ba22",
+      "checked": "2026-12-22"
+    }
+  ],
+  "costs": [
+    {
+      "region": "北海道",
+      "monthly": 94000,
+      "rent": 34000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。",
+      "checked": "2026-12-22"
+    },
+    {
+      "region": "東北",
+      "monthly": 82000,
+      "rent": 26000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。",
+      "checked": "2026-12-22"
+    },
+    {
+      "region": "關東",
+      "monthly": 123000,
+      "rent": 51000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。關東含東京。",
+      "checked": "2026-12-22"
+    },
+    {
+      "region": "東京",
+      "monthly": 130000,
+      "rent": 57000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。",
+      "checked": "2026-12-22"
+    },
+    {
+      "region": "中部",
+      "monthly": 89000,
+      "rent": 30000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。",
+      "checked": "2026-12-22"
+    },
+    {
+      "region": "近畿",
+      "monthly": 101000,
+      "rent": 40000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。",
+      "checked": "2026-12-22"
+    },
+    {
+      "region": "中國",
+      "monthly": 84000,
+      "rent": 26000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。",
+      "checked": "2026-12-22"
+    },
+    {
+      "region": "四國",
+      "monthly": 80000,
+      "rent": 27000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。",
+      "checked": "2026-12-22"
+    },
+    {
+      "region": "九州",
+      "monthly": 82000,
+      "rent": 29000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。",
+      "checked": "2026-12-22"
+    },
+    {
+      "region": "全國",
+      "monthly": 105000,
+      "rent": 41000,
+      "year": 2023,
+      "url": "https://www.studyinjapan.go.jp/ja/_mt/2025/05/sgtj2025_japanese.pdf#page=33",
+      "note": "JASSO 私費外國留學生調查。月均生活費已含住居費，不含學費。住居費為各類住宿平均支出，無法代表個別地區現行租金。",
+      "checked": "2026-12-22"
+    }
+  ],
+  "access": {
+    "utokyo-komaba": {
+      "url": "https://www.c.u-tokyo.ac.jp/info/about/visitors/maps-directions/",
+      "access": "京王井之頭線駒場東大前站東口即正門，西口通往坂下門。",
+      "checked": "2026-12-22"
+    },
+    "utokyo-hongo": {
+      "url": "https://www.u-tokyo.ac.jp/ja/about/campus-guide/map01_02.html",
+      "access": "本鄉三丁目站步行約 8 分鐘（丸之內線）或 6 分鐘（大江戶線），南北線東大前站步行約 1 分鐘至校區。",
+      "checked": "2026-12-22"
+    },
+    "sciencetokyo-ookayama": {
+      "url": "https://www.isct.ac.jp/ja/001/access",
+      "access": "東急大井町線或目黑線大岡山站步行約 1 分鐘至東地區正門。",
+      "checked": "2026-12-22"
+    },
+    "sciencetokyo-suzukakedai": {
+      "url": "https://www.isct.ac.jp/ja/001/access",
+      "access": "橫濱校區由東急田園都市線すずかけ台站步行約 5 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "tuat-koganei": {
+      "url": "https://www.tuat.ac.jp/outline/overview/access/",
+      "access": "JR 中央線東小金井站南口步行約 8 分鐘，nonowa 口約 6 分鐘，武藏小金井站約 20 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "uec-chofu": {
+      "url": "https://www.uec.ac.jp/about/profile/aboutuec.html",
+      "access": "京王線調布站步行約 5 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "ynu-tokiwadai": {
+      "url": "https://www.lib.ynu.ac.jp/about/gaiyou/r05/ynulibprofile_2023.pdf#page=1",
+      "access": "羽澤橫濱國大站步行約 15 分鐘，和田町站約 20 分鐘（校圖書館 2023 年版指引）。",
+      "checked": "2026-12-22"
+    },
+    "chiba-nishichiba": {
+      "url": "https://www.las.chiba-u.jp/access.html",
+      "access": "JR 總武線西千葉站北口步行約 2 分鐘至校區南門。",
+      "checked": "2026-12-22"
+    },
+    "tsukuba-tsukuba": {
+      "url": "https://www.tsukuba.ac.jp/access/tsukuba-access/",
+      "access": "筑波站旁つくばセンター第 6 號乘車處轉乘「筑波大学循環」巴士約 15–20 分鐘，依目的地選順行或逆行。",
+      "checked": "2026-12-22"
+    },
+    "kyoto-yoshida": {
+      "url": "https://www.mi.t.kyoto-u.ac.jp/ja/access",
+      "access": "京阪出町柳站向東步行約 15 分鐘，或從京都站搭市巴士 206 至「京大正門前」。",
+      "checked": "2026-12-22"
+    },
+    "kyoto-katsura": {
+      "url": "https://www.kyoto-u.ac.jp/ja/access/campus/map6r-k",
+      "access": "阪急京都線桂站西口搭市巴士西 6 系統約 12 分鐘至「京大桂キャンパス前」。",
+      "checked": "2026-12-22"
+    },
+    "osaka-toyonaka": {
+      "url": "https://www.osaka-u.ac.jp/ja/access/top",
+      "access": "阪急寶塚線石橋阪大前站步行至理學部或基礎工學部約 25 分鐘。大阪單軌電車柴原阪大前站至校內各處約 7–15 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "osaka-suita": {
+      "url": "https://www.osaka-u.ac.jp/ja/access/top",
+      "access": "阪急千里線北千里站向東步行至工學部約 15 分鐘。大阪單軌電車阪大病院前站至校內各處約 5–15 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "tohoku-aobayama": {
+      "url": "https://www.eng.tohoku.ac.jp/map/access.html",
+      "access": "仙台市地下鐵東西線青葉山站下車，步行至工學部センタースクエア（C 區）約 10 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "nagoya-higashiyama": {
+      "url": "https://www.engg.nagoya-u.ac.jp/access/",
+      "access": "搭名古屋市營地下鐵名城線至名古屋大學站。",
+      "checked": "2026-12-22"
+    },
+    "nitech-gokiso": {
+      "url": "https://www.nitech.ac.jp/access/",
+      "access": "地下鐵鶴舞線鶴舞站 4 號出口向東約 500 公尺。",
+      "checked": "2026-12-22"
+    },
+    "hokudai-sapporo": {
+      "url": "https://pr.eng.hokudai.ac.jp/top/access/",
+      "access": "地下鐵南北線北 12 條站經北 13 條門至工學部約 800 公尺，步行約 10 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "kyushu-ito": {
+      "url": "https://www.eng.kyushu-u.ac.jp/access/",
+      "access": "九大學研都市站轉昭和巴士往伊都校區，或從博多站 A 乘西鐵急行巴士往「九大伊都キャンパス（工学部前）」。",
+      "checked": "2026-12-22"
+    },
+    "kobe-rokkodai2": {
+      "url": "https://www.kobe-u.ac.jp/ja/campus-life/general/access/rokko/",
+      "access": "從阪急六甲站或 JR 六甲道站搭市巴士 36 系統，前往工學部可在「神大本部工学部前」下車。",
+      "checked": "2026-12-22"
+    },
+    "hiroshima-higashihiroshima": {
+      "url": "https://www.rise.hiroshima-u.ac.jp/about/access/",
+      "access": "JR 西條站搭巴士至「広大東口」約 20 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "okayama-tsushima": {
+      "url": "https://www.okayama-u.ac.jp/user/law/access/access.html",
+      "access": "JR 津山線法界院站步行約 10 分鐘至津島校區。",
+      "checked": "2026-12-22"
+    },
+    "kanazawa-kakuma": {
+      "url": "https://law.w3.kanazawa-u.ac.jp/home/access",
+      "access": "金澤站東口（兼六園口）轉乘開往「金沢大学（角間）」的巴士約 35 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "keio-hiyoshi": {
+      "url": "https://www.keio.ac.jp/ja/about/campus/hiyoshi/",
+      "access": "東急東橫線、目黑線、新橫濱線或橫濱市營地下鐵綠線日吉站步行約 1 分鐘。",
+      "checked": "2026-12-22"
+    },
+    "keio-yagami": {
+      "url": "https://www.keio.ac.jp/ja/about/campus/yagami/",
+      "access": "東急各線或橫濱市營地下鐵綠線日吉站步行約 15 分鐘（約 1 公里）。",
+      "checked": "2026-12-22"
+    },
+    "waseda-nishiwaseda": {
+      "url": "https://www.waseda.jp/top/access/nishiwaseda-campus",
+      "access": "東京 Metro 副都心線西早稻田站直通校區，JR 山手線或西武新宿線高田馬場站步行約 15 分鐘。",
+      "checked": "2026-12-22"
+    }
+  }
+}

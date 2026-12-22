@@ -377,6 +377,30 @@ def validate(routes, syllabus, calendar, tuition, areas, lang_schools, map_data)
             seen_kind.add(kid)
             check_latlng(item, kctx, errors)
 
+    if set(map_data["access"]) != {p["id"] for p in map_data["campuses"]}:
+        errors.append("campus access keys do not match campus ids")
+    for kind in ("access", "exam", "dorm", "costs"):
+        seen = set()
+        entries = map_data[kind]
+        for row in (entries.values() if kind == "access" else entries):
+            check_url(row["url"], kind, errors)
+            check_date(row["checked"], kind, errors)
+            checked_dates.append(row["checked"])
+            key = row.get("id") or row.get("region")
+            if kind != "access" and (not key or key in seen):
+                errors.append(f"duplicate or missing {kind} key {key}")
+            seen.add(key)
+            if kind == "costs" and not 0 < row["rent"] <= row["monthly"]:
+                errors.append(f"invalid budget {key}")
+            if kind in ("exam", "dorm"):
+                if not row["name"] or not row["address"]:
+                    errors.append(f"missing address {key}")
+                if (row.get("lat"), row.get("lng")) != (None, None):
+                    if not (20 <= (row.get("lat") or 0) <= 46 and 122 <= (row.get("lng") or 0) <= 154):
+                        errors.append(f"invalid coordinates {key}")
+            if kind == "dorm" and (row["school"] not in schools or row["fee"] < 0):
+                errors.append(f"invalid dorm {key}")
+
     if errors:
         raise SystemExit("Validation failed:\n  - " + "\n  - ".join(errors))
     if not checked_dates:
@@ -394,6 +418,12 @@ def main():
     areas = schools_data["areas"]
     lang_schools = schools_data["schools"]
     map_data = read("map.json")
+    atlas = read("atlas.json")
+    map_data.update(atlas)
+    for campus in map_data["campuses"]:
+        access = atlas["access"][campus["id"]]
+        campus.update(station=access["access"], url=access["url"], accessChecked=access["checked"])
+
     research = read("research.json")
     validate_research(research, routes)
     for event in calendar:
@@ -455,6 +485,13 @@ def main():
             CREATE TABLE language_schools(id TEXT PRIMARY KEY, name TEXT, jaName TEXT, area TEXT, station TEXT,
               certified TEXT, location TEXT, nationality TEXT, tuition TEXT, scholarships TEXT, management TEXT,
               teaching TEXT, ejuSupport TEXT, reputation TEXT, ratings TEXT, sources TEXT);
+            CREATE TABLE campus_access(campus_id TEXT PRIMARY KEY, access TEXT, url TEXT, checked TEXT);
+            CREATE TABLE exam_venues(id TEXT PRIMARY KEY, name TEXT, address TEXT, year INTEGER,
+              session TEXT, lat REAL, lng REAL, note TEXT, url TEXT, checked TEXT);
+            CREATE TABLE dormitories(id TEXT PRIMARY KEY, name TEXT, school TEXT, address TEXT,
+              fee INTEGER, note TEXT, url TEXT, checked TEXT);
+            CREATE TABLE living_costs(region TEXT PRIMARY KEY, monthly INTEGER, rent INTEGER,
+              year INTEGER, note TEXT, url TEXT, checked TEXT);
             CREATE TABLE map_points(id TEXT PRIMARY KEY, kind TEXT, name TEXT, area TEXT, address TEXT,
               lat REAL, lng REAL, meta TEXT);
         """)
@@ -487,6 +524,14 @@ def main():
             insert("language_schools", ls)
         ls_by_id = {ls["id"]: ls for ls in lang_schools}
         area_by_id = {a["id"]: a for a in areas}
+        for campus_key, item in atlas["access"].items():
+            insert("campus_access", dict(campus_id=campus_key, **item))
+        for kind, table in (("exam", "exam_venues"), ("dorm", "dormitories"), ("costs", "living_costs")):
+            for row in atlas[kind]:
+                insert(table, row)
+                if kind != "costs":
+                    insert("map_points", dict(id=kind + ":" + row["id"], kind=kind, name=row["name"],
+                                             address=row["address"], lat=row.get("lat"), lng=row.get("lng"), meta=row))
         for sc in map_data["schoolCoords"]:
             ls = ls_by_id[sc["id"]]
             insert("map_points", dict(id=f"lang:{sc['id']}", kind="lang", name=ls["name"], area=ls["area"],
@@ -516,11 +561,11 @@ def main():
                          ensure_ascii=False).replace("<", "\\u003c")
     src = ROOT / "src"
     script = (src / "guide.js").read_text(encoding="utf-8").replace("/*CHECKED_ZH*/", checked_zh)
-    for name in ("calendar", "research"):
+    for name in ("calendar", "research", "atlas"):
         script = script.replace(f"/*{name}*/", (src / f"{name}.js").read_text(encoding="utf-8"))
     html = (
         (src / "index.html").read_text(encoding="utf-8")
-        .replace("/*STYLE*/", (src / "guide.css").read_text(encoding="utf-8"))
+        .replace("/*STYLE*/", (src / "guide.css").read_text(encoding="utf-8") + (src / "atlas.css").read_text(encoding="utf-8"))
         .replace("/*SCRIPT*/", script)
         .replace("/*CHECKED_DOT*/", checked_dot)
         .replace("<!--DATA-->", payload)
