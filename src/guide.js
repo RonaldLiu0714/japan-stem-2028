@@ -52,10 +52,11 @@ let tab='',comp=[],mobileId='',focusId='',subject=syllabus[0]?.subject||'日本�
 
 /* ---------- 個人狀態（localStorage + JSON 備份） ---------- */
 const storageKey='jp-stem-2028.v1';
-const blank=()=>({version:2,papers:[],favorites:[],syl:{},tiers:{},notes:{},scores:{},schoolFavs:[],schoolNotes:{},schoolWeights:{...DEFAULT_WEIGHTS},budgetPick:{school:'',uni:''}});
+const isIsoDate=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===s};
+const blank=()=>({version:2,papers:[],favorites:[],syl:{},tiers:{},notes:{},scores:{},schoolFavs:[],schoolNotes:{},schoolWeights:{...DEFAULT_WEIGHTS},budgetPick:{school:'',uni:''},customEvents:[],doneEvents:[]});
 function validState(data){
  if(!data||![1,2].includes(data.version)||!Array.isArray(data.favorites))throw Error('format');
- const known=new Set(syllabus.map(i=>i.id)),s=blank();
+ const known=new Set(syllabus.map(i=>i.id)),schoolSet=new Set(schools),s=blank();
  if(Array.isArray(data.papers))s.papers=data.papers.filter(k=>typeof k==='string'&&byId.has(k.split(':')[0]));
  s.favorites=[...new Set(data.favorites.filter(id=>byId.has(id)))];
  if(data.version===1){if(!Array.isArray(data.done))throw Error('format');data.done.forEach(id=>{if(known.has(id))s.syl[id]=2})}
@@ -69,6 +70,25 @@ function validState(data){
  if(data.budgetPick){
   if(schoolById.has(data.budgetPick.school))s.budgetPick.school=data.budgetPick.school;
   if(tuitionBy.has(data.budgetPick.uni))s.budgetPick.uni=data.budgetPick.uni;
+ }
+ if(Array.isArray(data.customEvents)){
+  const seenCe=new Set();
+  for(const item of data.customEvents){
+   if(!item||typeof item!=='object')continue;
+   const id=typeof item.id==='string'?item.id.trim().slice(0,64):'';
+   const title=typeof item.title==='string'?item.title.trim().slice(0,120):'';
+   if(!id||seenCe.has(id)||!isIsoDate(item.date)||!title)continue;
+   seenCe.add(id);
+   const type=typeof item.type==='string'&&item.type.trim()?item.type.trim().slice(0,24):'其他';
+   const school=typeof item.school==='string'&&schoolSet.has(item.school)?item.school:'個人行程';
+   const note=typeof item.note==='string'?item.note.trim().slice(0,500):'';
+   s.customEvents.push({id,date:item.date,type,school,title,note});
+   if(s.customEvents.length>=500)break;
+  }
+  s.customEvents.sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+ }
+ if(Array.isArray(data.doneEvents)){
+  s.doneEvents=[...new Set(data.doneEvents.filter(k=>typeof k==='string'&&k.length>0&&k.length<=240))];
  }
  return s;
 }
@@ -330,13 +350,14 @@ function saved(){
  view.innerHTML=section('我的備考與志願','備考組合：EJU 日本語、數學 Course 2、物理、化學及 TOEFL。所有資料只存在此瀏覽器，可隨時匯出備份。',backupActs)
  +'<div class="panel"><h3 style="margin-top:0">個人分數（模考或目標）</h3><div class="scores">'+SCORE_FIELDS.map(([k,l,max])=>'<label>'+l+'<input type="number" inputmode="numeric" min="0" max="'+max+'" step="1" data-score="'+k+'" value="'+(state.scores[k]??'')+'"><small>/ '+max+'</small></label>').join('')+'<label>TOEFL iBT（2026 新制 1–6）<input type="number" inputmode="decimal" min="1" max="6" step="0.5" data-score="toefl" value="'+(state.scores.toefl??'')+'"><small>/ 6</small></label></div>'
  +'<p class="muted">門檻只涵蓋要項列明數字的途徑；TOEFL 目前僅作紀錄（各校英語要求見詳表，新制分數勿自行換算）。</p><div id="scoreSummary">'+scoreSummary()+'</div></div>'
+ +'<div class="panel"><div class="bar" style="margin:0 0 6px"><h3 style="margin:0">個人日程與待辦進度</h3>'+btn('goto','schedule','開啟個人日程表',false,'btn-soft btn-sm')+'</div><p class="muted" style="margin:0">已建立 <b>'+state.customEvents.length+'</b> 筆個人行程 · 已勾選完成 <b>'+state.doneEvents.length+'</b> 項日程（會隨 JSON 備份一併匯出與合併）。</p></div>'
  +'<div class="panel"><h3 style="margin-top:0">志願漏斗（'+rs.length+'）</h3>'+(rs.length?funnel(rs):'<p class="muted">在院校總覽點選「收藏」，即可在此分層為衝刺／主攻／保底並寫筆記。</p>')+'</div>'
  +'<div class="panel"><h3 style="margin-top:0">已收藏東京語言學校（'+sFavs.length+'）</h3>'+(sFavs.length?'<div class="grid">'+sFavs.map(s=>'<article class="card"><div class="card-top"><span class="score-pill">加權 '+weightedScore(s)+' 分</span><span class="tag">'+esc(s.area)+'</span></div><h3>'+esc(s.name)+'</h3><p>9 個月實付估算：<b>'+yen(s.tuition.nineMonthEst)+'</b></p><textarea data-schoolnote="'+s.id+'" rows="2" placeholder="語校備註…">'+esc(state.schoolNotes[s.id]||'')+'</textarea><div class="card-foot">'+btn('goto','schools','前往語校專欄',false,'btn-soft btn-sm')+btn('sfav',s.id,'移除收藏',true,'btn-sm')+'</div></article>').join('')+'</div>':'<p class="muted">在「語言學校」分頁點選「收藏」，即可在此對照預算與個人備註。</p>')+'</div>'
  +'<h3>留學總預算試算（語校 9 個月 ＋ 大學 4 年）</h3>'+budgetHtml()
  +'<div class="panel"><h3 style="margin-top:0">四年學費估算</h3>'+tuitionTable(rs)+'</div>'
  +'<div style="margin-top:20px">'+section('依研究方向探索','以下依不同院校已收錄的專業方向列出探索起點。申請前請核對各卡片的年度、出願批次與選科條件。')+'<div class="grid">'+['早稻田大學','慶應義塾大學','東京科學大學','東京大學','東北大學','廣島大學'].map(s=>(routes.find(r=>r.school===s&&r.year===2028&&r.match==='科目吻合')||routes.find(r=>r.school===s&&r.match==='科目吻合'))).filter(Boolean).map(card).join('')+'</div></div>';
  view.oninput=e=>{const k=e.target.dataset.score;if(!k)return;const v=e.target.value,max=+e.target.max;if(v==='')delete state.scores[k];else{const n=Number(v);if(Number.isFinite(n)&&n>=0&&n<=max)state.scores[k]=n;else return}persist();q('#scoreSummary').innerHTML=scoreSummary()};
- q('#restore').onchange=async e=>{try{const v=validState(JSON.parse(await e.target.files[0].text()));state.favorites=[...new Set([...state.favorites,...v.favorites])];state.papers=[...new Set([...state.papers,...v.papers])];state.schoolFavs=[...new Set([...state.schoolFavs,...v.schoolFavs])];for(const [id,lv] of Object.entries(v.syl))state.syl[id]=Math.max(state.syl[id]||0,lv);Object.assign(state.tiers,v.tiers);Object.assign(state.notes,v.notes);Object.assign(state.schoolNotes,v.schoolNotes);if(!hasScores())state.scores=v.scores;if(!state.budgetPick.school&&v.budgetPick.school)state.budgetPick.school=v.budgetPick.school;if(!state.budgetPick.uni&&v.budgetPick.uni)state.budgetPick.uni=v.budgetPick.uni;if(JSON.stringify(state.schoolWeights)===JSON.stringify(DEFAULT_WEIGHTS))state.schoolWeights=v.schoolWeights;persist();renderNav();saved();notice('已合併收藏、志願、筆記、語校與考綱進度')}catch{notice('無法讀取此備份，請檢查格式。')}finally{e.target.value=''}};
+ q('#restore').onchange=async e=>{try{const v=validState(JSON.parse(await e.target.files[0].text()));state.favorites=[...new Set([...state.favorites,...v.favorites])];state.papers=[...new Set([...state.papers,...v.papers])];state.schoolFavs=[...new Set([...state.schoolFavs,...v.schoolFavs])];for(const [id,lv] of Object.entries(v.syl))state.syl[id]=Math.max(state.syl[id]||0,lv);Object.assign(state.tiers,v.tiers);Object.assign(state.notes,v.notes);Object.assign(state.schoolNotes,v.schoolNotes);if(!hasScores())state.scores=v.scores;if(!state.budgetPick.school&&v.budgetPick.school)state.budgetPick.school=v.budgetPick.school;if(!state.budgetPick.uni&&v.budgetPick.uni)state.budgetPick.uni=v.budgetPick.uni;if(JSON.stringify(state.schoolWeights)===JSON.stringify(DEFAULT_WEIGHTS))state.schoolWeights=v.schoolWeights;const ceMap=new Map(state.customEvents.map(x=>[x.id,x]));for(const x of v.customEvents)ceMap.set(x.id,x);state.customEvents=[...ceMap.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id)).slice(0,500);state.doneEvents=[...new Set([...state.doneEvents,...v.doneEvents])];persist();renderNav();saved();notice('已合併收藏、志願、筆記、語校、考綱與個人日程')}catch{notice('無法讀取此備份，請檢查格式。')}finally{e.target.value=''}};
 }
 function sources(){view.innerHTML=section('待追蹤與官方來源','最近增補於 /*CHECKED_ZH*/，各項查證日見原始紀錄。建議每季複查入試變更預告，2027 年夏季起每月複查募集要項，報名前再確認正式期限。')+'<p class="note">資格自查：國籍、在留資格、是否就讀過日本學校、海外學制及畢業年月。未滿十二年學制須核對指定課程或個別資格審查。 '+link('https://www.mext.go.jp/a_menu/koutou/shikaku/20260525-mxt_daigakuc01-0000_1.pdf','文部科学省・大学入学資格ガイド')+'</p>'+schools.map(s=>{const rs=routes.filter(r=>r.school===s),t=tuitionBy.get(s);return '<details class="school-acc"><summary><span>'+esc(s)+'</span><span class="acc-meta">'+rs.length+' 條紀錄</span></summary><p class="muted">追蹤令和10年度募集要項、EJU 採認場次、新版 TOEFL 與文件必着日。</p><div style="line-height:1.9">'+[...new Set(rs.flatMap(r=>r.sources.map(source)))].join('<br>')+'</div>'+(t?'<p style="margin-top:10px"><b>學費</b>　'+tuitionText(s)+'</p>':'')+'</details>'}).join('')}
 
@@ -792,11 +813,14 @@ document.addEventListener('click',e=>{
  case 'fav':state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];if(!state.favorites.includes(id)){delete state.tiers[id]}persist();renderNav();if(tab==='saved')saved();else{const on=state.favorites.includes(id);document.querySelectorAll('button[data-action="fav"][data-id="'+id+'"]').forEach(el=>{const isMain=el.textContent.includes('主途徑');el.textContent=on?(isMain?'已收藏主途徑':'已收藏'):(isMain?'收藏主途徑':'收藏');el.setAttribute('aria-pressed',on)});if(tab==='overview'&&overviewMode==='table')view.oninput?.();if(tab==='map'){refreshMarkerIcons();const pt=allMapPoints().find(x=>x.key===mapState.selectedKey);if(pt&&pt.kind==='uni'){if(gmapInfo?.getAnchor())gmapInfo.setContent(pointInfoHtml(pt));renderMapSide(pt)}}}break;
  case 'compare':if(comp.includes(id))comp=comp.filter(x=>x!==id);else if(comp.length<3)comp.push(id);else{notice('最多可比較三條途徑');break}renderNav();if(tab==='overview')view.oninput();else render();break;
  case 'export':{const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='升學手帖-備份.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}
+ default:if(b.dataset.action.startsWith('cal-'))handleCalendarAction(b.dataset.action,id,b);break;
  }});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='mobileCompare'){mobileId=t.value;details()}
  else if(t.id==='mapFocus'&&t.value){focusMapPoint(t.value)}
  else if(t.id==='budgetSchool'||t.id==='budgetUni'){state.budgetPick={school:q('#budgetSchool').value,uni:q('#budgetUni').value};persist();const box=q('#budgetSchool')?.closest('.budget-box');if(box)box.outerHTML=budgetHtml()}
+ else if(t.dataset.calDone){toggleEventDone(t.dataset.calDone,t.checked)}
+ else if(t.id==='calJumpMonth'&&t.value){handleCalendarAction('cal-month',t.value)}
  else if(t.dataset.tier){if(t.value)state.tiers[t.dataset.tier]=t.value;else delete state.tiers[t.dataset.tier];persist();saved()}
  else if(t.dataset.note){const v=t.value.trim();if(v)state.notes[t.dataset.note]=v.slice(0,2000);else delete state.notes[t.dataset.note];persist();notice('筆記已儲存')}
  else if(t.dataset.schoolnote){const v=t.value.trim();if(v)state.schoolNotes[t.dataset.schoolnote]=v.slice(0,2000);else delete state.schoolNotes[t.dataset.schoolnote];persist();notice('語校筆記已儲存')}});

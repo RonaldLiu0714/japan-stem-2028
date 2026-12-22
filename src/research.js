@@ -97,17 +97,22 @@ function docsPage() {
 function dashboard(){
  const done=Object.values(state.syl).filter(v=>v===2).length;
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});
- const items=events.filter(e=>e.mode==='official'&&e.date>=today).slice(0,4);
+ const doneSet=new Set(state.doneEvents||[]);
+ const offItems=events.filter(e=>e.mode==='official'&&e.date>=today).map(e=>({date:e.date,title:e.note,sub:e.school,href:e.url||byId.get(e.routeIds[0])?.sources?.[0]?.url||'#schedule',isCustom:false}));
+ const myItems=(state.customEvents||[]).filter(c=>c.date>=today&&!doneSet.has('custom:'+c.id)).map(c=>({date:c.date,title:c.title,sub:(c.school&&c.school!=='個人行程'?c.school+' · ':'')+c.type,href:'#schedule',isCustom:true}));
+ const items=[...offItems,...myItems].sort((a,b)=>a.date.localeCompare(b.date)||(a.isCustom?1:-1)).slice(0,5);
  const countdown=e=>{const n=day(e.date)-day(today);return n?'還有 '+n+' 天':'今天'};
  const news=routes.filter(r=>r.year===2028);
  const metrics=[['overview','收錄大學',schools.length,'所'],['saved','收藏途徑',state.favorites.length,'條'],['eju','EJU 已熟練',done,'／ '+syllabus.length],['stats','歷年統計',research.stats.length,'筆']];
  const newsPicks=['廣島大學','名古屋大學','東京科學大學','北海道大學','九州大學'].map(s=>news.find(r=>r.school===s)).filter(Boolean);
  view.innerHTML='<div class="cover"><div><span class="cover-eyebrow">2028 年 4 月入學</span><h1>我的升學計畫</h1><p>日本大學理工學部・日語授課新生備考研究手帖</p><div class="actions">'+btn('goto','overview','探索院校',false,'btn-primary')+btn('goto','schedule','日程與時間軸',false,'btn-soft')+btn('goto','saved','我的備考')+'</div></div><canvas width="1050" height="460" aria-hidden="true"></canvas></div>'+
   '<div class="metrics">'+metrics.map(([page,name,n,unit])=>'<button data-action="goto" data-id="'+page+'"><span>'+name+'</span><span class="m-val"><b>'+n+'</b><span>'+unit+'</span></span></button>').join('')+'</div>'+
-  '<div class="grid"><article class="panel"><div class="bar"><h3>近期正式日程</h3>'+btn('goto','schedule','全部日程',false,'btn-sm')+'</div><div class="dash-list">'+
-  items.map(e=>{const href=e.url||byId.get(e.routeIds[0])?.sources?.[0]?.url||'#schedule';return '<a class="upcoming" href="'+esc(href)+'" target="_blank" rel="noopener"><div class="upcoming-date"><b>'+e.date.slice(5).replace('-',' / ')+'</b><small>'+e.date.slice(0,4)+'</small></div><span><strong>'+esc(e.note)+'</strong><small>'+esc(e.school)+' · '+countdown(e)+'</small></span></a>'}).join('')+
-   (items.length?'':'<p class="muted">目前沒有尚未到期的正式日程，請在日程頁切換「官方預告」或「往年推估」。</p>')+
-  '</div><p class="muted" style="margin-top:10px">校別出願日尚待公告，往年推估請在日程頁切換檢視。</p></article>'+
+  '<div class="grid"><article class="panel"><div class="bar"><h3>近期日程與待辦</h3>'+btn('goto','schedule','開啟日程表',false,'btn-sm')+'</div><div class="dash-list">'+
+  items.map(e=>e.isCustom
+   ?'<button class="upcoming" data-action="goto" data-id="schedule"><div class="upcoming-date"><b>'+e.date.slice(5).replace('-',' / ')+'</b><small>'+e.date.slice(0,4)+'</small></div><span><strong>'+badge('custom','個人行程')+' '+esc(e.title)+'</strong><small>'+esc(e.sub)+' · '+countdown(e)+'</small></span></button>'
+   :'<a class="upcoming" href="'+esc(e.href)+'" target="_blank" rel="noopener"><div class="upcoming-date"><b>'+e.date.slice(5).replace('-',' / ')+'</b><small>'+e.date.slice(0,4)+'</small></div><span><strong>'+esc(e.title)+'</strong><small>'+esc(e.sub)+' · '+countdown(e)+'</small></span></a>').join('')+
+   (items.length?'':'<p class="muted">目前沒有尚未到期的正式日程或個人待辦，可前往日程表新增或切換「往年推估」。</p>')+
+  '</div><p class="muted" style="margin-top:10px">同步納入未完成的個人行程與官方確定日程；推估時段請在日程表檢視。</p></article>'+
   '<article class="panel"><div class="bar"><h3>2028 招生動態</h3>'+btn('goto','news','全部 '+news.length+' 筆',false,'btn-sm')+'</div><div class="dash-list">'+
   newsPicks.map(r=>'<button class="news" data-action="detail" data-id="'+r.id+'">'+badge(r.certainty,isClosed(r)?'停招預告':r.certainty==='official'?'官方已定':'官方預告')+'<span class="news-body"><b>'+esc(r.school)+'</b><small>'+esc(r.unit+' · '+r.route)+'</small></span></button>').join('')+'</div></article></div>';
  drawLandscape(q('.cover canvas'));
